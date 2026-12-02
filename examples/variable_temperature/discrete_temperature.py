@@ -46,8 +46,8 @@ from _shared import plot_heat_flow_stack
 
 
 def main():
-    START_TIME = "2017-02-01T00:00:00"
-    END_TIME = "2017-02-10T23:00:00"
+    START_TIME = "2017-01-01T00:00:00"
+    END_TIME = "2017-01-01T23:00:00"
 
     SOLVER = "highs"  # could also be e.g. "cbc"
     SOLVER_TIME_LIMIT = 300  # seconds
@@ -56,7 +56,7 @@ def main():
     WARM_STORAGE_VOLUME = 50  # m³
 
     FRESH_WATER_TEMPERATURE = 10  # °C
-    COLD_STORAGE_TEMPERATURE = 15  # °C
+    COLD_STORAGE_TEMPERATURE = 10  # °C
     SPACE_HEATING_TEMPERATURE = 30  # °C
     TAP_WATER_TEMPERATURE = 40  # °C
 
@@ -65,6 +65,7 @@ def main():
     HEAT_PUMP_OUTLET_TEMPERATURE = 35  # °C
 
     DOWNHOLE_POWER = 200  # kW
+    DOWNHOLE_DESIGN_DELTA = 5  #  °C
 
     SOLAR_COLLECTOR_EFFICIENCY = 0.988
     HEAT_LOSS_COEFFIANT = 0.0035  # kW/m2/K
@@ -332,7 +333,9 @@ def main():
 
     cop_gt_sh = HEAT_PUMP_EFFICIENCY / (
         1
-        - celsius2kelvin(input_data["temp_soil (°C)"])
+        - celsius2kelvin(
+            input_data["temp_soil (°C)"] - 0.5 * DOWNHOLE_DESIGN_DELTA
+        )
         / celsius2kelvin(SPACE_HEATING_TEMPERATURE)
     )
     hp_gt_sh = Converter(
@@ -355,7 +358,9 @@ def main():
 
     cop_gt_dhw = HEAT_PUMP_EFFICIENCY / (
         1
-        - celsius2kelvin(input_data["temp_soil (°C)"])
+        - celsius2kelvin(
+            input_data["temp_soil (°C)"] - 0.5 * DOWNHOLE_DESIGN_DELTA
+        )
         / celsius2kelvin(HEAT_PUMP_OUTLET_TEMPERATURE)
     )
     hp_gt_dhw = Converter(
