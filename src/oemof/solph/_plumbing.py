@@ -136,18 +136,6 @@ def valid_sequence(
             raise ValueError(f"Length of {sequence} should be {length}.")
 
 
-class SequenceDict(UserDict):
-    """Convert each value to a `sequence` upon insertion.
-
-    A drop-in replacement class for `dict`s, that calls `sequence` on
-    values before they are inserted and stores the result.
-
-    """
-
-    def __setitem__(self, key, value):
-        self.data[key] = sequence(value)
-
-
 class _FakeSequence:
     """Emulates a numpy.array which length is not known in advance.
 
@@ -276,44 +264,3 @@ class SequenceDict(UserDict[Hashable, np.ndarray | _FakeSequence | None]):
 
     def __setitem__(self, key, value):
         self.data[key] = sequence(value)
-
-
-class Apply:
-    """Apply `converter` to values assigned to this attribute.
-
-    Whenever a `value` is assigned to an attribute that uses this
-    descriptor, what's actually stored is the result of
-    `converter(value)`, e.g.:
-
-    >>> class Inverter:
-    ...     inverted = Apply(lambda x: -x)
-    ...
-    >>> one = Inverter()
-    >>> one.inverted = 1
-    >>> one.inverted
-    -1
-
-    """
-
-    unset = object()
-
-    def __init__(self, converter, default=unset):
-        self.converter = converter
-        self.default = default
-
-        self.data = {}
-        self.name = None
-
-    def __get__(self, obj, objtype=None):
-        if (id(obj) not in self.data) and (self.default is self.unset):
-            raise AttributeError(
-                f"attribute '{self.name}' of '{objtype.__name__}'"
-                " object accessed before being assigned a value"
-            )
-        return self.data.get(id(obj), self.default)
-
-    def __set__(self, obj, value):
-        self.data[id(obj)] = self.converter(value)
-
-    def __set_name__(self, owner, name):
-        self.name = name
