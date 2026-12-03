@@ -91,6 +91,8 @@ def sequence(
                 f"Length mismatch: Cannot create sequence of length {length}"
                 + f" from input {iterable_or_scalar}."
             )
+        elif isinstance(iterable_or_scalar, str):
+            return iterable_or_scalar
         else:
             return np.array(iterable_or_scalar)
     else:
@@ -134,6 +136,18 @@ def valid_sequence(
             raise ValueError(f"Length of {sequence} should be {length}.")
 
 
+class SequenceDict(UserDict):
+    """Convert each value to a `sequence` upon insertion.
+
+    A drop-in replacement class for `dict`s, that calls `sequence` on
+    values before they are inserted and stores the result.
+
+    """
+
+    def __setitem__(self, key, value):
+        self.data[key] = sequence(value)
+
+
 class _FakeSequence:
     """Emulates a numpy.array which length is not known in advance.
 
@@ -151,6 +165,8 @@ class _FakeSequence:
     >>> s[1337]
     42
     """
+
+    __array_priority__ = 2.0
 
     def __init__(self, value: Number) -> None:
         self._value = value
