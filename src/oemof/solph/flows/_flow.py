@@ -130,8 +130,9 @@ class Flow(Edge):
         bidirectional: bool = False,
         # --- END
         nonconvex: NonConvex | None = None,
-        custom_attributes: dict
-        | None = None,  # To be removed for versions >= v0.7
+        custom_attributes: (
+            dict | None
+        ) = None,  # To be removed for versions >= v0.7
         custom_properties: dict | None = None,
     ):
         # TODO: Check if we can inherit from pyomo.core.base.var _VarData

@@ -29,9 +29,8 @@ from oemof.network import groupings as groupings
 from pyomo.environ import ScalarBlock
 
 from oemof.solph.flows._flow import Flow
-from oemof.solph.flows._invest_non_convex_flow_block import (
-    InvestNonConvexFlowBlock,
-)
+from oemof.solph.flows._invest_non_convex_flow_block import \
+    InvestNonConvexFlowBlock
 from oemof.solph.flows._investment_flow_block import InvestmentFlowBlock
 from oemof.solph.flows._non_convex_flow_block import NonConvexFlowBlock
 from oemof.solph.flows._simple_flow_block import SimpleFlowBlock

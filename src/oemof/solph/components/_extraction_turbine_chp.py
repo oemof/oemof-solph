@@ -23,9 +23,8 @@ import warnings
 
 from oemof.network import Node
 
-from oemof.solph.components._variable_split_converter import (
-    VariableSplitConverter,
-)
+from oemof.solph.components._variable_split_converter import \
+    VariableSplitConverter
 
 
 class ExtractionTurbineCHP(VariableSplitConverter):
