@@ -5,7 +5,6 @@
 SPDX-License-Identifier: MIT
 """
 
-import linopy
 import numpy as np
 import pandas as pd
 import xarray as xr
@@ -84,7 +83,7 @@ class LinopyModel:
     def _reset(self):
         """Fresh linopy model and builder state (on init and rebuild)."""
         self.flows = self.es.flows()
-        self.linopy = linopy.Model()
+        self.linopy = self._new_backend_model()
         self._objective_added = False
         self._objective_constant = 0.0
         self._objective_terms = {}
@@ -102,6 +101,12 @@ class LinopyModel:
             "_equate_count",
         ):
             self.__dict__.pop(attr, None)
+
+    def _new_backend_model(self):
+        """The (empty) model the builders add to."""
+        import linopy
+
+        return linopy.Model()
 
     # ------------------------------------------------------------------
     # construction

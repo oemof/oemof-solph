@@ -95,7 +95,7 @@ def create_dataframe(om):
     separate columns are created for the variable index e.g. for tuples
     of the flows and components or the timesteps.
     """
-    if getattr(om, "BACKEND", None) == "linopy":
+    if getattr(om, "BACKEND", None) in ("linopy", "cvxpy"):
         return om._results_dataframe()
 
     # get all pyomo variables including their block
@@ -314,7 +314,7 @@ def results(model, remove_last_time_point=False):
 
     # add dual variables for bus constraints
     if model.dual is not None:
-        if getattr(model, "BACKEND", None) == "linopy":
+        if getattr(model, "BACKEND", None) in ("linopy", "cvxpy"):
             bus_duals = model._bus_duals().items()
         else:
             grouped = groupby(

@@ -14,7 +14,6 @@ SPDX-License-Identifier: MIT
 
 import numpy as np
 import xarray as xr
-from linopy.expressions import LinearExpression
 
 TERM_DIM = "_term"
 
@@ -42,6 +41,11 @@ def expression(model, terms, dims, coords=None, const=None):
     """
     if not terms:
         raise ValueError("An expression needs at least one term.")
+    if hasattr(model, "expression_from_terms"):
+        # another backend's model with the same label scheme (cvxpy)
+        return model.expression_from_terms(terms, dims, coords, const)
+    from linopy.expressions import LinearExpression
+
     shape = np.shape(terms[0][0])
     labels = np.stack(
         [np.asarray(lab, dtype=np.int64) for lab, _ in terms], axis=-1

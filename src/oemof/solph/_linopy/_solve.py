@@ -12,7 +12,6 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from linopy.solvers import Solver
 
 from oemof.solph._models import SolverResults
 
@@ -98,6 +97,8 @@ def solve(
 
     start = time.perf_counter()
     if persistent:
+        from linopy.solvers import Solver
+
         solver_object = Solver.from_name(
             solver,
             model.linopy,

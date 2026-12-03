@@ -48,7 +48,7 @@ class Results:
         self.solver = solver_info
         self._backend = getattr(model, "BACKEND", "pyomo")
 
-        if self._backend == "linopy":
+        if self._backend in ("linopy", "cvxpy"):
             self._init_linopy(model)
             return
 
@@ -164,7 +164,7 @@ class Results:
         # This can be removed in v0.7 - end
         elif key == "investment_costs":
             return self._calc_capex()
-        elif key in self._variables and self._backend == "linopy":
+        elif key in self._variables and self._backend in ("linopy", "cvxpy"):
             return self._model._result_frame(key)
         elif key in self._variables:
             rv = []

@@ -22,14 +22,16 @@ def backend_dispatch(function):
 
     @functools.wraps(function)
     def wrapper(model, *args, **kwargs):
-        if getattr(model, "BACKEND", "pyomo") == "linopy":
+        backend = getattr(model, "BACKEND", "pyomo")
+        if backend in ("linopy", "cvxpy"):
+            # the cvxpy backend uses the linopy builders' label scheme
             from oemof.solph._linopy.constraints import get_constraint
 
             implementation = get_constraint(function.__name__)
             if implementation is None:
                 msg = (
                     f"solph.constraints.{function.__name__} is not "
-                    "supported by the linopy backend yet."
+                    f"supported by the {backend} backend yet."
                 )
                 raise NotImplementedError(msg)
             return implementation(model, *args, **kwargs)

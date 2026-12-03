@@ -33,6 +33,10 @@ def __getattr__(name):
         from ._linopy import LinopyModel
 
         return LinopyModel
+    if name == "CvxpyModel":
+        from ._cvxpy import CvxpyModel
+
+        return CvxpyModel
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
