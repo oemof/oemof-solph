@@ -164,7 +164,6 @@ def main(optimize=True, solver="cbc"):
     model = solph.Model(es)
     results = model.solve()
 
-
     print(results["flow"].columns)
 
 
