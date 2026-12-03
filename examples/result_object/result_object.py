@@ -77,7 +77,6 @@ from oemof.solph import components
 from oemof.solph import create_time_index
 from oemof.solph import flows
 from oemof.solph import processing
-from oemof.solph import Results
 from oemof.solph import views
 
 

@@ -107,6 +107,15 @@ solver = [
     "cbcbox<=2.929",
     "highspy",
 ]
+# experimental linopy backend (oemof.solph.LinopyModel)
+linopy = [
+    "linopy >= 0.10.1",
+]
+# experimental cvxpy backend (oemof.solph.CvxpyModel)
+cvxpy = [
+    "cvxpy >= 1.6",
+    "xarray",
+]
 
 [project.scripts]
 oemof_installation_test = "oemof.solph._console_scripts:check_oemof_installation"

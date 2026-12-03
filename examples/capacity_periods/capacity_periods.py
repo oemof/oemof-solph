@@ -47,6 +47,7 @@ def main(optimize=True, solver="cbc"):
 
     print(results["flow"])
     print(results["nominal_capacity"])
+    print(results.solver["objective"])
 
     return results
 
