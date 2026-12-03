@@ -54,7 +54,7 @@ PERIOD_INDEXES = (
 )
 
 
-def get_tuple(x: tuple) -> tuple | None:
+def get_tuple(x: tuple) -> tuple:
     """Get oemof tuple within iterable or create it
 
     Tuples from Pyomo are of type `(n, n, int)`, `(n, n)` and `(n, int)`.
