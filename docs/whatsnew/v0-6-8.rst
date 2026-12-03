@@ -17,6 +17,11 @@ Documentation
 Bug fixes
 #########
 
+* In TSAM mode, ``full_load_time_max`` and ``full_load_time_min`` of a flow
+  with an ``Investment`` ignored the TSAM weighting, so the limits only
+  counted each typical period once. They are now weighted the same way as
+  for flows with a fixed ``nominal_capacity``.
+
 Other changes
 #############
 
