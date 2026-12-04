@@ -19,9 +19,11 @@ Bug fixes
 
 Other changes
 #############
+* User-facing functions and classes are now annotated with type hints
 
 Contributors
 ############
+* Lennart Schürmann
 
 Acknowledgements
 ################
