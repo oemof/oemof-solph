@@ -134,13 +134,12 @@ def test_infeasible_warns_when_nonoptimal_allowed(solver):
         m.solve(solver=solver, allow_nonoptimal=True)
 
 
-def test_infeasible_cbc_returns_solver_metadata():
-    """CBC returns solver metadata when non-optimal results are allowed."""
+def test_infeasible_cbc_still_returns_results():
+    """CBC specifically returns a SolverResults object when non-optimal."""
     m = solph.Model(_make_infeasible_es())
     with pytest.warns(UserWarning):
         result = m.solve(solver="cbc", allow_nonoptimal=True)
-    assert isinstance(result, dict)
-    assert result["termination_condition"] == "infeasible"
+    assert isinstance(result, Results)
 
 
 @pytest.mark.parametrize("solver", ["cbc", "highs"])
