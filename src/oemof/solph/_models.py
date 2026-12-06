@@ -19,18 +19,14 @@ import logging
 import warnings
 from dataclasses import dataclass
 from logging import getLogger
-from typing import Callable
-from typing import ClassVar
+from typing import Callable, ClassVar
 
 import pandas as pd
 from pyomo import environ as po
 from pyomo.contrib import appsi
-from pyomo.opt import SolverFactory
-from pyomo.opt import SolverStatus
-from pyomo.opt import TerminationCondition
+from pyomo.opt import SolverFactory, SolverStatus, TerminationCondition
 
-from oemof.solph import EnergySystem
-from oemof.solph import processing
+from oemof.solph import EnergySystem, processing
 from oemof.solph.buses._bus import BusBlock
 from oemof.solph.components._converter import ConverterBlock
 from oemof.solph.flows._invest_non_convex_flow_block import (
@@ -522,8 +518,8 @@ class Model(po.ConcreteModel):
         cmdline_options : dict
             Keyword arguments forwarded to the solvers command-line interface
             (solver specific). Controls the behavior of the selected solver.
-            E.g. {"mipgap":0.01} results in "--mipgap 0.01".
-        solver_options : str
+            E.g. {"mipgap": 0.01} results in "--mipgap 0.01".
+        solver_options : str (optional)
             Name of the solver attribute that receives ``cmdline_options``.
 
         Returns
@@ -547,11 +543,13 @@ class Model(po.ConcreteModel):
 
         if solver in self._APPSI_SOLVERS:
             solver_class = self._APPSI_SOLVERS[solver][0]
-            solver_options = kwargs.get(
-                "solver_options", self._APPSI_SOLVERS[solver][1]
+            solver_options = (
+                kwargs.get("solver_options") or self._APPSI_SOLVERS[solver][1]
             )
         else:
             # handle unknown solvers specified by user
+            # TODO: If we figure out a way to get the solver_options name from
+            # pyomo directly, we could replace the string insertion with this.
             solver_class = getattr(appsi.solvers, solver)
             solver_options = kwargs.get(
                 "solver_options", f"{solver.lower()}_options"
@@ -666,7 +664,7 @@ class Model(po.ConcreteModel):
             Keyword arguments forwarded to the solvers command-line interface
             (solver specific).Controls the behavior of the selected solver.
             E.g. {"mipgap":0.01} results in "--mipgap 0.01".
-        solver_io : str
+        solver_io : str (optional)
             Solver interface or file format passed to ``SolverFactory``.
             Defaults to "lp".
 
@@ -681,7 +679,7 @@ class Model(po.ConcreteModel):
             solve_kwargs = {}
         if cmdline_options is None:
             cmdline_options = {}
-        solver_io = kwargs.get("solver_io", "lp")
+        solver_io = kwargs.get("solver_io") or "lp"
 
         opt = SolverFactory(solver, solver_io=solver_io)
 
