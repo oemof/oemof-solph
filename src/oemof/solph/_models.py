@@ -506,21 +506,27 @@ class Model(po.ConcreteModel):
 
         Parameters
         ----------
-        solver : type
+        solver : type (optional)
             APPSI solver class (a subclass of
-            ``pyomo.contrib.appsi.base.Solver``) to instantiate.
-        solve_kwargs : dict
+            ``pyomo.contrib.appsi.base.Solver``) to instantiate. Defaults to
+            ``pyomo.contrib.appsi.solvers.Cbc``.
+        solve_kwargs : dict (optional)
             Keyword arguments forwarded to the ``appsi`` interface. Controls
             the behavior of pyomos solver interface. See
             ``pyomo.contrib.appsi.base.SolverConfig`` for a list of accepted
             key-value pairs. Additional keywords are supported for backward
             compatibility.
-        cmdline_options : dict
+        cmdline_options : dict (optional)
             Keyword arguments forwarded to the solvers command-line interface
             (solver specific). Controls the behavior of the selected solver.
             E.g. {"mipgap": 0.01} results in "--mipgap 0.01".
         solver_options : str (optional)
             Name of the solver attribute that receives ``cmdline_options``.
+        allow_nonoptimal : bool (optional)
+            False: Pyomo raises `RuntimeError` if no optimal solution is found.
+            True: Returns the solvers return value for non-optimal solutions.
+            This is an option for experts.
+
 
         Returns
         -------
@@ -573,6 +579,10 @@ class Model(po.ConcreteModel):
 
         # set remaining solve_kwargs
         opt.config.set_value(solve_kwargs)
+
+        # appsi defaults to RuntimeError for nonoptimal solutions
+        if kwargs.get("allow_nonoptimal"):
+            opt.config.load_solution = False
 
         # set cmdline_options if dict is non-empty
         if cmdline_options:
@@ -863,6 +873,7 @@ class Model(po.ConcreteModel):
             cmdline_options=cmdline_options,
             solver_io=solver_io,
             solver_options=solver_options,
+            allow_nonoptimal=allow_nonoptimal,
         )
 
         # The solver_results attribute is deprecated and will be removed in
