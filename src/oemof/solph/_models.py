@@ -543,7 +543,7 @@ class Model(po.ConcreteModel):
         KWARG_TO_CONFIG = {
             "tee": "stream_solver",
             "timelimit": "time_limit",
-            "load_solutions": "load_soliution",
+            "load_solutions": "load_solution",
         }
 
         if solve_kwargs is None:
@@ -744,7 +744,7 @@ class Model(po.ConcreteModel):
                 objective = None
 
             return SolverResults(
-                optimal=status == "ok" and tc == "optimal",
+                optimal=status == "ok" and tc == optimal,
                 status=str(status),
                 termination_condition=str(tc),
                 message=msg,
@@ -774,8 +774,8 @@ class Model(po.ConcreteModel):
             if solver in self._APPSI_SOLVERS:
                 interface = "appsi"
                 msg = (
-                    "Solver interface 'appsi' selected by default for ",
-                    f"solver '{solver}'.",
+                    f"Solver interface 'appsi' selected by default for "
+                    f"solver '{solver}'."
                 )
             else:
                 interface = "solverfactory"
