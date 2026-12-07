@@ -22,6 +22,7 @@ import os
 
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
+import networkx as nx
 import numpy as np
 from pyomo import environ as po
 from pyomo.core import Var
@@ -46,11 +47,11 @@ from _shared import plot_heat_flow_stack
 
 
 def main():
-    START_TIME = "2017-07-01T00:00:00"
-    END_TIME = "2017-07-10T23:00:00"
+    START_TIME = "2017-07-04T00:00:00"
+    END_TIME = "2017-07-04T23:00:00"
 
     SOLVER = "highs"  # could also be e.g. "cbc"
-    SOLVER_TIME_LIMIT = 300  # seconds
+    SOLVER_TIME_LIMIT = 9 * 3600  # seconds
 
     COLD_STORAGE_VOLUME = 50  # m³
     WARM_STORAGE_VOLUME = 50  # m³
@@ -100,30 +101,21 @@ def main():
 
     # Electricity
     #############
-    bus_el = Bus(label="bus_el")
+    bus_el = Bus(label="(b) el")
     input_grid_el = Source(
-        label="grid_el",
+        label="(in) el",
         outputs={bus_el: Flow(variable_costs=0.30)},
     )
     es.add(bus_el, input_grid_el)
 
     # Cold heat (<= 15 °C, before heat pump)
     ########################################
-    bus_heat_cold = Bus(label="heat_cold")
+    bus_heat_cold = Bus(label="(b) cold")
 
-    input_sol_cold = Source(
-        label="Cold Solar",
-        outputs={
-            bus_heat_cold: Flow(
-                nominal_capacity=SOLAR_COLLECTOR_BIG_M,
-                nonconvex=NonConvex(),
-                custom_properties={"solar_thermal": True},
-            )
-        },
-    )
+    # solar thermal to be added later
 
     input_geothermal = Source(
-        label="input_geothermal",
+        label="(in) geothermal",
         outputs={
             bus_heat_cold: Flow(
                 nominal_capacity=DOWNHOLE_POWER,
@@ -136,7 +128,7 @@ def main():
         1000 * COLD_STORAGE_VOLUME
     )  # °C / kWh
     storage_cold = GenericStorage(
-        label="storage_cold",
+        label="(s) cold",
         nominal_capacity=15,  # up to 20 °C
         balanced=True,
         loss_rate=0,
@@ -146,33 +138,38 @@ def main():
         outflow_conversion_factor=1 / COLD_STORAGE_CONVERSION,
     )
 
-    es.add(bus_heat_cold, input_sol_cold, input_geothermal, storage_cold)
+    es.add(bus_heat_cold, input_geothermal, storage_cold)
 
     # Warm heat (>= 25°C, after heat pump)
     ######################################
-    bus_heat_warm = Bus(label="heat_warm")
+    bus_heat_warm = Bus(label="(b) warm")
 
     heating_rod = Converter(
-        label="Heating Rod",
+        label="(c) rod",
         inputs={bus_el: Flow()},
         outputs={bus_heat_warm: Flow()},
         conversion_factors={bus_heat_warm: 0.99},  #  99% efficiency
     )
 
     input_sol_warm = Source(
-        label="Collector Warm",
+        label="(in) solar",
         outputs={
+            bus_heat_cold: Flow(
+                nominal_capacity=SOLAR_COLLECTOR_BIG_M,
+                nonconvex=NonConvex(),
+                custom_properties={"solar_thermal": True},
+            ),
             bus_heat_warm: Flow(
                 nominal_capacity=SOLAR_COLLECTOR_BIG_M,
                 nonconvex=NonConvex(),
                 custom_properties={"solar_thermal": True},
-            )
+            ),
         },
     )
 
     # space heating can use 25 °C, so no constraints
     demand_sh = Sink(
-        label="output_SH",
+        label="(out) sh",
         inputs={
             bus_heat_warm: Flow(
                 nominal_capacity=1,
@@ -186,7 +183,7 @@ def main():
     )  # °C / kWh
     WARM_STORAGE_CAPACITY = 100  # 0 - 100 °C, scale is easy to work with
     storage_warm = GenericStorage(
-        label="storage_warm",
+        label="(s) warm",
         nominal_capacity=WARM_STORAGE_CAPACITY,
         min_storage_level=SPACE_HEATING_TEMPERATURE / WARM_STORAGE_CAPACITY,
         max_storage_level=0.60,  # maximum 60 °C
@@ -202,10 +199,10 @@ def main():
 
     # Tap water (== 40°C, after flow heater)
     ########################################
-    bus_heat_dhw = Bus(label="heat_dhw")
+    bus_heat_dhw = Bus(label="(b) dhw")
 
     demand_dhw = Sink(
-        label="output_DHW",
+        label="(out) dhw",
         inputs={
             bus_heat_dhw: Flow(
                 nominal_capacity=1,
@@ -221,7 +218,7 @@ def main():
     # but no conversion factors that can be pre-calculated.
 
     heat_pump = Bus(
-        label="heat_pump",
+        label="(b) heat_pump",
         inputs={
             bus_heat_cold: Flow(),
             bus_el: Flow(),
@@ -235,19 +232,28 @@ def main():
     )
 
     flow_heater = Bus(
-        label="flow_heater",
+        label="(b) flow_heater",
         inputs={bus_heat_warm: Flow()},
         outputs={bus_heat_dhw: Flow()},
     )
 
     p2h = Converter(
-        label="P2H",
+        label="(c) P2H",
         inputs={bus_el: Flow()},
         outputs={flow_heater: Flow()},
         conversion_factors={flow_heater: 0.95},  # 95 % efficiency
     )
 
     es.add(heat_pump, flow_heater, p2h)
+
+    nx_graph = es.to_networkx()
+    nx.drawing.nx_pydot.write_dot(
+        nx_graph,
+        os.path.join(
+            os.path.dirname(__file__),
+            f"discrete_volume_graph.dot",
+        ),
+    )
 
     # Pyomo constraints
     ###################
