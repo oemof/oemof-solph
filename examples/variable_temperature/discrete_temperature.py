@@ -23,6 +23,7 @@ import os
 
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
+import networkx as nx
 import numpy as np
 import pandas as pd
 from pytz import timezone
@@ -107,9 +108,9 @@ def main():
 
     # Electricity
     #############
-    bus_el = Bus(label="bus_el")
+    bus_el = Bus(label="(b) el")
     input_grid_el = Source(
-        label="grid_el",
+        label="(in) el",
         outputs={bus_el: Flow(variable_costs=0.30)},
     )
     es.add(bus_el, input_grid_el)
@@ -120,9 +121,9 @@ def main():
     # by allowing fractional use as long as the total usage does not exceed
     # a combined limit.
     ##########################################################################
-    bus_st = Bus(label="bus_st")
+    bus_st = Bus(label="(b) st")
     input_solar = Source(
-        label="source_st",
+        label="(in) st",
         outputs={bus_st: Flow(nominal_capacity=1)},
     )
     es.add(bus_st, input_solar)
@@ -131,10 +132,10 @@ def main():
     # We use freezing point (0 °C) as reference point.
     ####################################################################
 
-    bus_heat_cold = Bus(label=f"heat_{COLD_STORAGE_TEMPERATURE}")
+    bus_heat_cold = Bus(label=f"(b) {COLD_STORAGE_TEMPERATURE}")
 
     input_sol_cold = Converter(
-        label="Collector cold",
+        label=f"(c) solar {COLD_STORAGE_TEMPERATURE}",
         inputs={bus_st: Flow()},
         outputs={bus_heat_cold: Flow()},
         conversion_factors={
@@ -146,7 +147,7 @@ def main():
         1000 * (COLD_STORAGE_TEMPERATURE)
     )
     storage_cold = GenericStorage(
-        label=f"storage_{COLD_STORAGE_TEMPERATURE}",
+        label=f"(s) {COLD_STORAGE_TEMPERATURE}",
         nominal_capacity=COLD_STORAGE_VOLUME,
         balanced=True,
         loss_rate=0,
@@ -159,9 +160,9 @@ def main():
     es.add(bus_heat_cold, input_sol_cold, storage_cold)
 
     # As this one cannot feed into the storage, we keep it separate
-    bus_gt = Bus(label="GT")
+    bus_gt = Bus(label="(b) gt")
     input_geothermal = Source(
-        label="downhole",
+        label="(in) geothermal",
         outputs={bus_gt: Flow(nominal_capacity=DOWNHOLE_POWER)},
     )
     es.add(bus_gt, input_geothermal)
@@ -169,17 +170,17 @@ def main():
     # Warm heat (25°C, e.g. for space heating)
     # We use fresh water temperature (10 °C) as reference point.
     ############################################################
-    bus_heat_sh = Bus(label=f"heat_{SPACE_HEATING_TEMPERATURE}")
+    bus_heat_sh = Bus(label=f"(b) {SPACE_HEATING_TEMPERATURE}")
 
     heating_rod = Converter(
-        label="Heating Rod",
+        label="(c) rod",
         inputs={bus_el: Flow()},
         outputs={bus_heat_sh: Flow()},
         conversion_factors={bus_heat_sh: 0.99},  #  99% efficiency
     )
 
     demand_sh = Sink(
-        label="output_SH",
+        label="(out) sh",
         inputs={
             bus_heat_sh: Flow(
                 nominal_capacity=1,
@@ -189,7 +190,7 @@ def main():
     )
 
     input_sol_sh = Converter(
-        label="Collector Warm",
+        label=f"(c) solar {SPACE_HEATING_TEMPERATURE}",
         inputs={bus_st: Flow()},
         outputs={bus_heat_sh: Flow()},
         conversion_factors={
@@ -201,7 +202,7 @@ def main():
         1000 * (SPACE_HEATING_TEMPERATURE - FRESH_WATER_TEMPERATURE)
     )
     storage_sh = GenericStorage(
-        label=f"storage_{SPACE_HEATING_TEMPERATURE}",
+        label=f"(s) {SPACE_HEATING_TEMPERATURE}",
         nominal_capacity=WARM_STORAGE_VOLUME,
         balanced=True,
         loss_rate=0,
@@ -216,14 +217,14 @@ def main():
     # Hot heat (35°C, limit of heat pump)
     # We use fresh water temperature (10 °C) as reference point.
     ############################################################
-    bus_heat_hp = Bus(label=f"heat_{HEAT_PUMP_OUTLET_TEMPERATURE}")
+    bus_heat_hp = Bus(label=f"(b) {HEAT_PUMP_OUTLET_TEMPERATURE}")
 
     HP_MAX_STORAGE_CONVERSION = 1 / kcal2kilowatthours(
         1000 * (HEAT_PUMP_OUTLET_TEMPERATURE - FRESH_WATER_TEMPERATURE)
     )
     # another subvolume of storage_warm
     storage_hp = GenericStorage(
-        label=f"storage_{HEAT_PUMP_OUTLET_TEMPERATURE}",
+        label=f"(s) {HEAT_PUMP_OUTLET_TEMPERATURE}",
         nominal_capacity=WARM_STORAGE_VOLUME,
         balanced=True,
         loss_rate=0,
@@ -237,7 +238,7 @@ def main():
         SPACE_HEATING_TEMPERATURE - FRESH_WATER_TEMPERATURE
     ) / (HEAT_PUMP_OUTLET_TEMPERATURE - FRESH_WATER_TEMPERATURE)
     step_heater_hp = Converter(
-        label="step_heater_sh_hp",
+        label=f"(c) el_{SPACE_HEATING_TEMPERATURE}_{HEAT_PUMP_OUTLET_TEMPERATURE}",
         inputs={bus_el: Flow(), bus_heat_sh: Flow()},
         outputs={bus_heat_hp: Flow()},
         conversion_factors={
@@ -247,7 +248,7 @@ def main():
     )
 
     input_sol_hp = Converter(
-        label="Collector HP",
+        label=f"(c) solar {HEAT_PUMP_OUTLET_TEMPERATURE}",
         inputs={bus_st: Flow()},
         outputs={bus_heat_hp: Flow()},
         conversion_factors={
@@ -261,13 +262,13 @@ def main():
     # We use fresh water temperature (10 °C) as reference point.
     ############################################################
 
-    bus_heat_dhw = Bus(label=f"heat_{TAP_WATER_TEMPERATURE}")
+    bus_heat_dhw = Bus(label=f"(b) {TAP_WATER_TEMPERATURE}")
 
     already_heated_fraction = (
         HEAT_PUMP_OUTLET_TEMPERATURE - FRESH_WATER_TEMPERATURE
     ) / (TAP_WATER_TEMPERATURE - FRESH_WATER_TEMPERATURE)
     flow_heater_dhw = Converter(
-        label="step_heater_hp_dhw",
+        label=f"(c) el_{HEAT_PUMP_OUTLET_TEMPERATURE}_{TAP_WATER_TEMPERATURE}",
         inputs={bus_el: Flow(), bus_heat_hp: Flow()},
         outputs={bus_heat_dhw: Flow()},
         conversion_factors={
@@ -281,18 +282,18 @@ def main():
     )
     # other ansubvolume of storage_warm
     storage_dhw = GenericStorage(
-        label=f"storage_{TAP_WATER_TEMPERATURE}",
+        label=f"(s) {TAP_WATER_TEMPERATURE}",
         nominal_capacity=WARM_STORAGE_VOLUME,
         balanced=True,
         loss_rate=0,
-        inputs={bus_heat_sh: Flow()},
-        outputs={bus_heat_sh: Flow()},
+        inputs={bus_heat_dhw: Flow()},
+        outputs={bus_heat_dhw: Flow()},
         inflow_conversion_factor=DHW_STORAGE_CONVERSION,
         outflow_conversion_factor=1 / DHW_STORAGE_CONVERSION,
     )
 
     input_sol_dhw = Converter(
-        label="Collector DHW",
+        label=f"(c) solar {TAP_WATER_TEMPERATURE}",
         inputs={bus_st: Flow()},
         outputs={bus_heat_dhw: Flow()},
         conversion_factors={
@@ -301,7 +302,7 @@ def main():
     )
 
     demand_dhw = Sink(
-        label="output_DHW",
+        label="(out) DHW",
         inputs={
             bus_heat_dhw: Flow(
                 nominal_capacity=1,
@@ -320,14 +321,14 @@ def main():
     ###########
 
     # We limit the total power by copying all heat output here.
-    bus_hp_output = Bus(label="HP heat")
+    bus_hp_output = Bus(label="(b) HP_heat")
     sink_hp_output = Sink(
-        label="HP produced",
+        label="(out) HP_produced",
         inputs={bus_hp_output: Flow(nominal_capacity=HEAT_PUMP_NOMINAL_POWER)},
     )
 
     heat_pump_el = Bus(
-        label="HP electricity in",
+        label="(b) HP_el",
         inputs={bus_el: Flow()},
     )
 
@@ -339,7 +340,7 @@ def main():
         / celsius2kelvin(SPACE_HEATING_TEMPERATURE)
     )
     hp_gt_sh = Converter(
-        label=f"HP_GT_{SPACE_HEATING_TEMPERATURE}",
+        label=f"(c) HP_GT_{SPACE_HEATING_TEMPERATURE}",
         inputs={
             heat_pump_el: Flow(),
             bus_gt: Flow(),
@@ -364,7 +365,7 @@ def main():
         / celsius2kelvin(HEAT_PUMP_OUTLET_TEMPERATURE)
     )
     hp_gt_dhw = Converter(
-        label=f"HP_GT_{HEAT_PUMP_OUTLET_TEMPERATURE}",
+        label=f"(c) HP_GT_{HEAT_PUMP_OUTLET_TEMPERATURE}",
         inputs={
             heat_pump_el: Flow(),
             bus_gt: Flow(),
@@ -385,7 +386,7 @@ def main():
         / celsius2kelvin(SPACE_HEATING_TEMPERATURE)
     )
     hp_cold_sh = Converter(
-        label=f"HP_{COLD_STORAGE_TEMPERATURE}_{SPACE_HEATING_TEMPERATURE}",
+        label=f"(c) HP_{COLD_STORAGE_TEMPERATURE}_{SPACE_HEATING_TEMPERATURE}",
         inputs={
             heat_pump_el: Flow(),
             bus_heat_cold: Flow(),
@@ -406,7 +407,7 @@ def main():
         / celsius2kelvin(HEAT_PUMP_OUTLET_TEMPERATURE)
     )
     hp_cold_dhw = Converter(
-        label=f"HP_{COLD_STORAGE_TEMPERATURE}_{HEAT_PUMP_OUTLET_TEMPERATURE}",
+        label=f"(c) HP_{COLD_STORAGE_TEMPERATURE}_{HEAT_PUMP_OUTLET_TEMPERATURE}",
         inputs={
             heat_pump_el: Flow(),
             bus_heat_cold: Flow(),
@@ -422,6 +423,15 @@ def main():
     )
 
     es.add(hp_gt_sh, hp_gt_dhw, hp_cold_sh, hp_cold_dhw)
+
+    nx_graph = es.to_networkx()
+    nx.drawing.nx_pydot.write_dot(
+        nx_graph,
+        os.path.join(
+            os.path.dirname(__file__),
+            f"discrete_temperature_graph.dot",
+        ),
+    )
 
     # Pyomo constraints
     ###################
