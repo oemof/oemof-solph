@@ -17,6 +17,14 @@ Documentation
 Bug fixes
 #########
 
+* An ``initial_status`` that is given explicitly to ``NonConvex`` is now
+  applied to the first time step, also without ``minimum_uptime`` or
+  ``minimum_downtime``. The default of ``initial_status`` is now ``None``,
+  which keeps the former behaviour (flow assumed off before the first time
+  step, first time step not fixed). Note that this changes the result of
+  existing models that set ``initial_status`` explicitly and relied on it
+  being ignored.
+
 Other changes
 #############
 

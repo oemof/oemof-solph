@@ -29,6 +29,44 @@ def test_initial_status_off():
     assert flow_result == 5 * [0] + 5 * [10]
 
 
+def test_initial_status_off_without_minimum_downtime():
+    # negative costs, but the flow is explicitly off in the first time step
+    flow = solph.flows.Flow(
+        nominal_capacity=10,
+        nonconvex=solph.NonConvex(initial_status=0),
+        variable_costs=-1,
+    )
+    flow_result = _run_flow_model(flow)
+
+    assert flow_result == [0] + 9 * [10]
+
+
+def test_initial_status_on_without_minimum_uptime():
+    # positive costs, but the flow is explicitly on in the first time step
+    flow = solph.flows.Flow(
+        nominal_capacity=10,
+        minimum=0.5,
+        nonconvex=solph.NonConvex(initial_status=1),
+        variable_costs=1,
+    )
+    flow_result = [round(f, 10) for f in _run_flow_model(flow)]
+
+    assert flow_result == [5] + 9 * [0]
+
+
+def test_initial_status_not_given_does_not_fix_first_time_step():
+    # Without an explicit initial_status, the flow is free in the first
+    # time step (the previous status is assumed to be 0).
+    flow = solph.flows.Flow(
+        nominal_capacity=10,
+        nonconvex=solph.NonConvex(),
+        variable_costs=-1,
+    )
+    flow_result = _run_flow_model(flow)
+
+    assert flow_result == 10 * [10]
+
+
 def test_maximum_shutdowns():
     flow = solph.flows.Flow(
         nominal_capacity=10,
