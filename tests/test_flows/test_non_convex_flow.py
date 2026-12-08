@@ -247,3 +247,42 @@ def test_minimum_uptime_still_enforced():
     flow_result = [round(f, 10) for f in _run_flow_model(flow)]
 
     assert flow_result == 10 * [0]
+
+
+def test_full_load_time_max_non_convex():
+    price_pattern = [-i for i in range(10)]
+    flow = solph.flows.Flow(
+        nominal_capacity=2,
+        nonconvex=solph.NonConvex(),
+        variable_costs=price_pattern,
+        full_load_time_max=4.5,
+    )
+    flow_result = _run_flow_model(flow)
+
+    assert flow_result == pytest.approx(5 * [0] + [1] + 4 * [2])
+
+
+def test_full_load_time_max_invest_non_convex():
+    price_pattern = [-i for i in range(10)]
+    flow = solph.flows.Flow(
+        nominal_capacity=solph.Investment(maximum=2, ep_costs=0.1),
+        nonconvex=solph.NonConvex(),
+        variable_costs=price_pattern,
+        full_load_time_max=4.5,
+    )
+    flow_result = _run_flow_model(flow)
+
+    assert flow_result == pytest.approx(5 * [0] + [1] + 4 * [2])
+
+
+def test_full_load_time_min_invest_non_convex():
+    price_pattern = [i for i in range(10)]
+    flow = solph.flows.Flow(
+        nominal_capacity=solph.Investment(minimum=2, maximum=2, ep_costs=0.1),
+        nonconvex=solph.NonConvex(),
+        variable_costs=price_pattern,
+        full_load_time_min=4.5,
+    )
+    flow_result = _run_flow_model(flow)
+
+    assert flow_result == pytest.approx(4 * [2] + [1] + 5 * [0])
