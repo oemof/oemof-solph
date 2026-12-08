@@ -251,10 +251,14 @@ class NonConvex:
         Maximum number of start-ups in the optimization timeframe.
     maximum_shutdowns : numeric (0 or positive integer)
         Maximum number of shutdowns in the optimization timeframe.
-    initial_status : numeric (0 or 1)
+    initial_status : numeric (0 or 1) or None
         Integer value indicating the status of the flow in the first time step
-        (0 = off, 1 = on). For minimum up and downtimes, the initial status
-        is set for the respective values in the beginning e.g. if a
+        (0 = off, 1 = on). If it is given explicitly, the status of the first
+        time step is fixed to this value, even without a minimum up or
+        downtime. If it is not given (`None`), the status before the first
+        time step is assumed to be 0 (off), but the status of the first
+        time step is not fixed. For minimum up and downtimes, the initial
+        status is set for the respective values in the beginning e.g. if a
         minimum uptime of four timesteps is defined and the initial status is
         set to one, the initial status is fixed for the four first timesteps
         of the optimization period. Otherwise if the initial status is set to
@@ -274,7 +278,7 @@ class NonConvex:
 
     def __init__(
         self,
-        initial_status=0,
+        initial_status=None,
         minimum_uptime=0,
         minimum_downtime=0,
         maximum_startups=None,
@@ -308,7 +312,10 @@ class NonConvex:
         # --- END ---
         self.custom_properties = custom_properties
 
-        self.initial_status = initial_status
+        # An explicitly given initial status is always fixed for at least the
+        # first time step. If it is not given, the flow is assumed to be off
+        # before the first time step without restricting the first time step.
+        self.initial_status = 0 if initial_status is None else initial_status
         self.minimum_uptime = minimum_uptime
         self.minimum_downtime = minimum_downtime
         self.maximum_startups = maximum_startups
@@ -321,10 +328,14 @@ class NonConvex:
         self.negative_gradient_limit = negative_gradient_limit
         self.positive_gradient_limit = positive_gradient_limit
 
-        if initial_status == 0:
+        if self.initial_status == 0:
             self.first_flexible_timestep = self.minimum_downtime[0]
         else:
             self.first_flexible_timestep = self.minimum_uptime[0]
+        if initial_status is not None:
+            self.first_flexible_timestep = max(
+                self.first_flexible_timestep, 1
+            )
 
     @property
     def activity_costs(self):
