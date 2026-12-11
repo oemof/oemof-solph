@@ -17,6 +17,24 @@ Directly using temperature is more difficult than using discrete temperatures
 
 The convention in this script is to use Flows in terms of energy/power (in kW),
 but storage units have temeprature (in °C) as their unit.
+
+Code
+----
+Download source code: :download:`discrete_volume.py </../examples/variable_temperature/discrete_volume.py>`
+
+.. dropdown:: Click to display code
+
+    .. literalinclude:: /../examples/variable_temperature/discrete_volume.py
+        :language: python
+        :lines: 40-
+
+Installation requirements
+-------------------------
+This example requires oemof.solph (at least v0.6.7), install by:
+
+.. code:: bash
+
+    pip install oemof.solph>=0.6.7
 """
 
 import os

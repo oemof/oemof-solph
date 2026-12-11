@@ -20,8 +20,12 @@ Bug fixes
 Other changes
 #############
 
+* Add comprehensive examples about how variable temperature can be optimised.
+
 Contributors
 ############
+
+* Patrik Schönfeldt
 
 Acknowledgements
 ################
