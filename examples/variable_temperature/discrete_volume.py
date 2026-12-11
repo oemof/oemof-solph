@@ -52,7 +52,7 @@ def main():
     END_TIME = "2017-07-04T23:00:00"
 
     SOLVER = "highs"  # could also be e.g. "cbc"
-    SOLVER_TIME_LIMIT = 9 * 3600  # seconds
+    SOLVER_TIME_LIMIT = 300  # seconds
 
     COLD_STORAGE_VOLUME = 50  # m³
     WARM_STORAGE_VOLUME = 50  # m³
