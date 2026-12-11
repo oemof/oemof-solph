@@ -14,7 +14,7 @@ Discrete Temperature Choice
 .. automodule:: variable_temperature.discrete_temperature
 
 
-Temperature as Exolicit Variable
+Temperature as Explicit Variable
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. automodule:: variable_temperature.discrete_volume
