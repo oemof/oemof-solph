@@ -38,3 +38,4 @@ are mostly standalone examples, that are not commented in detail.
     examples/invest_nonconvex.rst
     examples/offset_converter.rst
     examples/custom_constraints.rst
+    examples/variable_temperature.rst
