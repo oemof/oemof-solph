@@ -10,7 +10,8 @@ General description
 
 This is a rather advanced example that shows how temepratures can be considered
 as discretised variable in optimisation models fo the heat sector.
-It complements a publication that can be found at https://elib.dlr.de/216784/.
+It complements a publication that can be found at:
+https://doi.org/10.20944/preprints202611.2997.v1
 Using multiple discrete temperatures is easier and faster than explicitly using
 temperatures as variables (see other example).
 
@@ -47,8 +48,8 @@ from _shared import plot_heat_flow_stack
 
 
 def main():
-    START_TIME = "2017-01-01T00:00:00"
-    END_TIME = "2017-01-01T23:00:00"
+    START_TIME = "2017-07-04T00:00:00"
+    END_TIME = "2017-07-04T23:00:00"
 
     SOLVER = "highs"  # could also be e.g. "cbc"
     SOLVER_TIME_LIMIT = 300  # seconds
@@ -476,7 +477,7 @@ def main():
         3,
         1,
         height_ratios=[2, 1, 1],
-        figsize=(10, 4),
+        figsize=(7, 2.5),
         layout="tight",
         sharex=True,
     )
@@ -518,63 +519,63 @@ def main():
         color="k",
         ls="--",
     )
-    ax0.set_ylabel("Heat Flow (kW)")
+    ax0.set_ylabel("Heat Flow\n(kW)")
 
     ax1.fill_between(
         x=storage_content.index,
         y1=0,
         y2=WARM_STORAGE_VOLUME
-        - storage_content[f"storage_{SPACE_HEATING_TEMPERATURE}"]
-        - storage_content[f"storage_{HEAT_PUMP_OUTLET_TEMPERATURE}"]
-        - storage_content[f"storage_{TAP_WATER_TEMPERATURE}"],
+        - storage_content[f"(s) {SPACE_HEATING_TEMPERATURE}"]
+        - storage_content[f"(s) {HEAT_PUMP_OUTLET_TEMPERATURE}"]
+        - storage_content[f"(s) {TAP_WATER_TEMPERATURE}"],
         color="tab:blue",
     )
     ax1.fill_between(
         x=storage_content.index,
         y1=WARM_STORAGE_VOLUME
-        - storage_content[f"storage_{SPACE_HEATING_TEMPERATURE}"]
-        - storage_content[f"storage_{HEAT_PUMP_OUTLET_TEMPERATURE}"]
-        - storage_content[f"storage_{TAP_WATER_TEMPERATURE}"],
+        - storage_content[f"(s) {SPACE_HEATING_TEMPERATURE}"]
+        - storage_content[f"(s) {HEAT_PUMP_OUTLET_TEMPERATURE}"]
+        - storage_content[f"(s) {TAP_WATER_TEMPERATURE}"],
         y2=WARM_STORAGE_VOLUME
-        - storage_content[f"storage_{HEAT_PUMP_OUTLET_TEMPERATURE}"]
-        - storage_content[f"storage_{TAP_WATER_TEMPERATURE}"],
+        - storage_content[f"(s) {HEAT_PUMP_OUTLET_TEMPERATURE}"]
+        - storage_content[f"(s) {TAP_WATER_TEMPERATURE}"],
         color="tab:purple",
     )
     ax1.fill_between(
         x=storage_content.index,
         y1=WARM_STORAGE_VOLUME
-        - storage_content[f"storage_{HEAT_PUMP_OUTLET_TEMPERATURE}"]
-        - storage_content[f"storage_{TAP_WATER_TEMPERATURE}"],
+        - storage_content[f"(s) {HEAT_PUMP_OUTLET_TEMPERATURE}"]
+        - storage_content[f"(s) {TAP_WATER_TEMPERATURE}"],
         y2=WARM_STORAGE_VOLUME
-        - storage_content[f"storage_{TAP_WATER_TEMPERATURE}"],
+        - storage_content[f"(s) {TAP_WATER_TEMPERATURE}"],
         color="tab:red",
     )
     ax1.fill_between(
         x=storage_content.index,
         y1=WARM_STORAGE_VOLUME
-        - storage_content[f"storage_{TAP_WATER_TEMPERATURE}"],
+        - storage_content[f"(s) {TAP_WATER_TEMPERATURE}"],
         y2=WARM_STORAGE_VOLUME,
         color="tab:orange",
     )
     ax1.set_ylim(0, WARM_STORAGE_VOLUME)
-    ax1.set_ylabel("Volume (m³)")
+    ax1.set_ylabel("Volume\n(m³)")
 
     ax2.fill_between(
         x=storage_content.index,
         y1=0,
         y2=COLD_STORAGE_VOLUME
-        - storage_content[f"storage_{COLD_STORAGE_TEMPERATURE}"],
+        - storage_content[f"(s) {COLD_STORAGE_TEMPERATURE}"],
         color="tab:cyan",
     )
     ax2.fill_between(
         x=storage_content.index,
         y1=COLD_STORAGE_VOLUME
-        - storage_content[f"storage_{COLD_STORAGE_TEMPERATURE}"],
+        - storage_content[f"(s) {COLD_STORAGE_TEMPERATURE}"],
         y2=COLD_STORAGE_VOLUME,
         color="tab:blue",
     )
     ax2.set_ylim(0, COLD_STORAGE_VOLUME)
-    ax2.set_ylabel("Volume (m³)")
+    ax2.set_ylabel("Volume\n(m³)")
     ax2.set_xlim(storage_content.index[0], storage_content.index[-1])
 
     ax2.xaxis.set_major_formatter(
