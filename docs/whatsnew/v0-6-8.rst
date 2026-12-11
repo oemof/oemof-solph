@@ -14,6 +14,9 @@ New features
 Documentation
 #############
 
+* Explain the perfect foresight assumption in the
+  :ref:`district_heating_portfolio_optimization_label` tutorial (#1368).
+
 Bug fixes
 #########
 
@@ -22,6 +25,8 @@ Other changes
 
 Contributors
 ############
+
+* maoji-y
 
 Acknowledgements
 ################

@@ -20,6 +20,21 @@ system is build using oemof.solph. Additionally, the repository contains a fully
 functional Python file of all three main steps for you to execute yourself or
 modify and play around with.
 
+.. note::
+
+    Each example solves a full year of hourly dispatch at once. The model knows
+    the entire heat demand and price time series when choosing how to operate
+    the system and, in Steps 2 and 3, what capacities to install. This is the
+    **perfect foresight** assumption.
+
+    In Step 2, the model can charge the thermal storage ahead of a demand peak
+    and use it to cover demand above the combined output of the boiler and
+    heat pump. With shorter or less accurate forecasts, an operator may miss
+    the opportunity to charge in time. To assess the proposed capacities under
+    those conditions, simulate dispatch over a rolling horizon with the
+    forecasts available at each decision and carry the storage level forward
+    between windows.
+
 Step 1: Status-Quo system
 -------------------------
 
