@@ -158,7 +158,7 @@ def test_variable_chp(filename="variable_chp.csv", solver="cbc"):
     om = solph.Model(energysystem)
 
     logging.info("Solve the optimization problem")
-    om.solve(solver=solver)
+    solver_results = om.solve(solver=solver).solver
 
     optimisation_results = solph.processing.results(om)
     parameter = solph.processing.parameter_as_dict(energysystem)
@@ -204,6 +204,4 @@ def test_variable_chp(filename="variable_chp.csv", solver="cbc"):
     ) == pytest.approx(0.3)
 
     # objective function
-    assert solph.processing.meta_results(om)["objective"] == pytest.approx(
-        326661590, abs=5
-    )
+    assert solver_results.objective == pytest.approx(326661590, abs=5)

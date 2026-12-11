@@ -43,14 +43,11 @@ def create_energysystem_stub(num_in, num_out):
 
 def solve_and_extract_results(es):
     model = solph.Model(es)
-    model.solve("cbc")
+    solver_results = model.solve("cbc").solver
     results = solph.processing.results(model)
     results = solph.views.convert_keys_to_strings(results)
 
-    assert (
-        model.solver_results["Solver"][0]["Termination condition"]
-        != "infeasible"
-    )
+    assert solver_results.termination_condition != "infeasible"
     return results
 
 

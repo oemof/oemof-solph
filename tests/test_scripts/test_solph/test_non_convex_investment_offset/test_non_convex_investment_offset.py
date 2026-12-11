@@ -16,7 +16,6 @@ from oemof.solph import Investment
 from oemof.solph import Model
 from oemof.solph import NonConvex
 from oemof.solph import components
-from oemof.solph import processing
 from oemof.solph.buses import Bus
 from oemof.solph.flows import Flow
 
@@ -92,12 +91,13 @@ def test_non_convex_investment_offset():
     model = Model(energy_system)
 
     # Optimization
-    model.solve(solver="cbc", solve_kwargs={"tee": True})
+    solver_results = model.solve(
+        solver="cbc", solve_kwargs={"tee": True}
+    ).solver
 
     # Check Objective
-    meta_results = processing.meta_results(model)
 
     # Cheap heat pump should be built (50+0.1) and dispatched (1).
     # The investment offset of the expensive heat pump (2000)
     # should be ignored.
-    assert meta_results["objective"] == pytest.approx(51.1)
+    assert solver_results.objective == pytest.approx(51.1)
