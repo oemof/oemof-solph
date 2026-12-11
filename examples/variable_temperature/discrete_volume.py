@@ -10,7 +10,8 @@ General description
 
 This is a rather advanced example that shows how temepratures can be considered
 as optimisation variables in optimisation models fo the heat sector.
-It complements a publication that can be found at https://elib.dlr.de/216784/.
+It complements a publication that can be found at:
+https://doi.org/10.20944/preprints202611.2997.v1
 Directly using temperature is more difficult than using discrete temperatures
 (see other example).
 
@@ -151,7 +152,7 @@ def main():
         conversion_factors={bus_heat_warm: 0.99},  #  99% efficiency
     )
 
-    input_sol_warm = Source(
+    input_sol = Source(
         label="(in) solar",
         outputs={
             bus_heat_cold: Flow(
@@ -195,7 +196,7 @@ def main():
         outflow_conversion_factor=1 / WARM_STORAGE_CONVERSION,
     )
 
-    es.add(bus_heat_warm, heating_rod, input_sol_warm, demand_sh, storage_warm)
+    es.add(bus_heat_warm, heating_rod, input_sol, demand_sh, storage_warm)
 
     # Tap water (== 40°C, after flow heater)
     ########################################
@@ -321,12 +322,12 @@ def main():
             + input_data["radiation (kW/m2)"].iloc[ts] / HEAT_LOSS_COEFFIANT
             - m.GenericStorageBlock.storage_content[storage_cold, ts + 1]
         )
-        return m.flow[input_sol_cold, bus_heat_cold, ts] <= (
+        return m.flow[input_sol, bus_heat_cold, ts] <= (
             Q_st_raw
             + (
                 1
                 - m.NonConvexFlowBlock.status[
-                    input_sol_cold, bus_heat_cold, ts
+                    input_sol, bus_heat_cold, ts
                 ]
             )
             * SOLAR_COLLECTOR_BIG_M
@@ -347,12 +348,12 @@ def main():
             + input_data["radiation (kW/m2)"].iloc[ts] / HEAT_LOSS_COEFFIANT
             - m.GenericStorageBlock.storage_content[storage_warm, ts + 1]
         )
-        return m.flow[input_sol_warm, bus_heat_warm, ts] <= (
+        return m.flow[input_sol, bus_heat_warm, ts] <= (
             Q_st_raw
             + (
                 1
                 - m.NonConvexFlowBlock.status[
-                    input_sol_warm, bus_heat_warm, ts
+                    input_sol, bus_heat_warm, ts
                 ]
             )
             * SOLAR_COLLECTOR_BIG_M
@@ -455,15 +456,15 @@ def main():
         2,
         1,
         height_ratios=[2, 1],
-        figsize=(10, 3),
+        figsize=(7, 2.5),
         layout="tight",
         sharex=True,
     )
 
     heatsource_plot_data = [
         ("Geotehrmal", flows[(input_geothermal, bus_heat_cold)], "tab:brown"),
-        ("Cold Solar", flows[(input_sol_cold, bus_heat_cold)], "tab:blue"),
-        ("Warm Solar", flows[(input_sol_warm, bus_heat_warm)], "tab:orange"),
+        ("Cold Solar", flows[(input_sol, bus_heat_cold)], "tab:blue"),
+        ("Warm Solar", flows[(input_sol, bus_heat_warm)], "tab:orange"),
         ("Heat Pump (el.)", flows[(bus_el, heat_pump)], "tab:green"),
         ("Heating Rod", flows[(heating_rod, bus_heat_warm)], "tab:cyan"),
         ("Flow Heater", flows[(p2h, flow_heater)], "tab:pink"),
