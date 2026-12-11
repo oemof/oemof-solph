@@ -24,6 +24,7 @@ SPDX-License-Identifier: MIT
 
 import math
 import numbers
+from collections.abc import Iterable
 from warnings import warn
 
 from oemof.network import Node
@@ -166,30 +167,30 @@ class GenericStorage(Node):
 
     def __init__(
         self,
-        label=None,
-        inputs=None,
-        outputs=None,
-        parent_node=None,
-        nominal_capacity=None,
+        label: str | tuple | None = None,
+        inputs: dict | None = None,
+        outputs: dict | None = None,
+        parent_node: Node | None = None,
+        nominal_capacity: float | Investment | None = None,
         nominal_storage_capacity=None,  # Can be removed for versions >= v0.7
-        initial_storage_level=None,
-        invest_relation_input_output=None,
-        invest_relation_input_capacity=None,
-        invest_relation_output_capacity=None,
-        min_storage_level=0,
-        max_storage_level=1,
-        balanced=True,
-        loss_rate=0,
-        fixed_losses_relative=0,
-        fixed_losses_absolute=0,
-        inflow_conversion_factor=1,
-        outflow_conversion_factor=1,
-        constant_soc_until=None,
-        fraction_saturation_charging=None,
-        storage_costs=None,
-        lifetime_inflow=None,
-        lifetime_outflow=None,
-        custom_properties=None,
+        initial_storage_level: float | None = None,
+        invest_relation_input_output: float | Iterable[float] | None = None,
+        invest_relation_input_capacity: float | Iterable[float] | None = None,
+        invest_relation_output_capacity: float | Iterable[float] | None = None,
+        min_storage_level: float | Iterable[float] = 0,
+        max_storage_level: float | Iterable[float] = 1,
+        balanced: bool = True,
+        loss_rate: float | Iterable[float] = 0,
+        fixed_losses_relative: float | Iterable[float] = 0,
+        fixed_losses_absolute: float | Iterable[float] = 0,
+        inflow_conversion_factor: float | Iterable[float] = 1,
+        outflow_conversion_factor: float | Iterable[float] = 1,
+        constant_soc_until: float | None = None,
+        fraction_saturation_charging: float | None = None,
+        storage_costs: float | Iterable[float] | None = None,
+        lifetime_inflow: int | None = None,
+        lifetime_outflow: int | None = None,
+        custom_properties: dict | None = None,
     ):
         if inputs is None:
             inputs = {}

@@ -7,16 +7,26 @@ SPDX-FileCopyrightText: Deutsches Zentrum für Luft- und Raumfahrt (DLR)
 SPDX-License-Identifier: MIT
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from pyomo import environ as po
+
+from oemof.solph.components import GenericStorage
+
+if TYPE_CHECKING:
+    from oemof.solph._models import Model
+    from oemof.solph.buses._bus import Bus
 
 
 def storage_level_constraint(
-    model,
-    name,
-    storage_component,
-    multiplexer_bus,
-    input_levels,
-    output_levels,
+    model: Model | po.ConcreteModel,
+    name: str,
+    storage_component: GenericStorage,
+    multiplexer_bus: Bus,
+    input_levels: dict[Bus, float],
+    output_levels: dict[Bus, float],
 ):
     r"""
     Add constraints to implement storage content based access.
@@ -30,7 +40,7 @@ def storage_level_constraint(
     ----------
     model : oemof.solph.Model
         Model to which the constraint is added.
-    name : string
+    name : str
         Name of the multiplexer.
     storage_component : oemof.solph.components.GenericStorage
         Storage component whose content should mandate

@@ -17,6 +17,8 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Callable
+
 from oemof.network import Node
 from pyomo.core.base.block import ScalarBlock
 from pyomo.environ import BuildAction
@@ -68,15 +70,15 @@ PiecewiseLinearConverter'>
 
     def __init__(
         self,
-        label,
+        label: str | tuple,
         *,
-        inputs,
-        outputs,
-        conversion_function,
-        in_breakpoints,
-        pw_repn,
-        parent_node=None,
-        custom_properties=None,
+        inputs: dict,
+        outputs: dict,
+        conversion_function: Callable,
+        in_breakpoints: list,
+        pw_repn: str,
+        parent_node: Node | None = None,
+        custom_properties: dict | None = None,
     ):
         super().__init__(
             label,
