@@ -27,7 +27,11 @@ Download source code: :download:`discrete_temperature.py </../examples/variable_
 
     .. literalinclude:: /../examples/variable_temperature/discrete_temperature.py
         :language: python
-        :lines: 40-
+        :lines: 44-
+
+Data
+----
+Download data: :download:`demands.csv </../examples/variable_temperature/demands.csv>`
 
 Installation requirements
 -------------------------
