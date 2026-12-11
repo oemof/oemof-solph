@@ -16,6 +16,8 @@ Documentation
 
 * Explain the perfect foresight assumption in the
   :ref:`district_heating_portfolio_optimization_label` tutorial (#1368).
+* Add comprehensive examples about how variable temperature can be optimised,
+  see :ref:`variable_temperature_optimization_example_label` (#1357).
 
 Bug fixes
 #########
@@ -23,12 +25,11 @@ Bug fixes
 Other changes
 #############
 
-* Add comprehensive examples about how variable temperature can be optimised.
-
 Contributors
 ############
 
 * Patrik Schönfeldt
+* Geert Petrin
 * maoji-y
 
 Acknowledgements

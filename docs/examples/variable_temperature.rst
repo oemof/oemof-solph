@@ -2,6 +2,9 @@
 ..
 .. SPDX-License-Identifier: MIT
 
+
+.. _variable_temperature_optimization_example_label:
+
 Variable Temperature
 --------------------
 
