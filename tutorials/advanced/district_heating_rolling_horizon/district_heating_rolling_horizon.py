@@ -36,7 +36,17 @@ def solve_window(
     solver,
 ):
     """Build and solve one dispatch window with a fixed starting storage SOC."""
-    system = solph.EnergySystem(timeindex=data.index, infer_last_interval=True)
+    if not isinstance(data.index, pd.DatetimeIndex):
+        raise ValueError("data must have an hourly DatetimeIndex")
+    expected_index = pd.date_range(
+        start=data.index[0], periods=len(data.index), freq="h"
+    )
+    if not data.index.equals(expected_index):
+        raise ValueError("data must have consecutive hourly timestamps")
+
+    # CSV parsing drops pandas' frequency metadata. Supplying the frequency
+    # explicitly also keeps short final windows from trying to infer it.
+    system = solph.EnergySystem(timeindex=expected_index, infer_last_interval=True)
     heat_bus = solph.Bus(label=HEAT_BUS)
     gas_bus = solph.Bus(label=GAS_BUS)
     waste_heat_bus = solph.Bus(label=WASTE_HEAT_BUS)
