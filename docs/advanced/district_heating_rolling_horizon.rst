@@ -18,6 +18,10 @@ forecast horizon, a 24-hour dispatch step, and fixed capacities of 10 MW for
 the gas boiler, 5 MW for the heat pump, and 175 MWh for thermal storage. A
 high-cost slack source represents unserved heat when those assumptions cannot
 cover demand. It is a diagnostic placeholder, not a proposed physical unit.
+For this example, the storage's maximum charge and discharge power is set to
+its energy capacity divided by 24 hours. This 24-hour nominal duration is a
+modeling assumption, not a general physical constraint; real limits depend on
+the storage and its heat exchangers.
 
 The input data are treated as perfect forecasts within each 72-hour window.
 Replacing those slices with weather and price forecasts is the next step for a
