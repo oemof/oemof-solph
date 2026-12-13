@@ -168,7 +168,7 @@ class GenericStorage(Node):
         self,
         label: Hashable = None,
         inputs: dict[Node, Flow] | None = None,
-        outputs: dict | None = None,
+        outputs: dict[Node, Flow] | None = None,
         parent_node: Node | None = None,
         nominal_capacity: float | Investment | None = None,
         nominal_storage_capacity=None,  # Can be removed for versions >= v0.7

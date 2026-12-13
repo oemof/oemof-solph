@@ -18,6 +18,8 @@ from collections.abc import Hashable
 
 from oemof.network import Node
 
+from oemof.solph.flows import Flow
+
 
 class Sink(Node):
     """A component which is designed for one input flow.
@@ -48,7 +50,7 @@ class Sink(Node):
         self,
         label: Hashable = None,
         *,
-        inputs: dict,
+        inputs: dict[Node, Flow],
         parent_node: Node | None = None,
         custom_properties: dict | None = None,
     ):

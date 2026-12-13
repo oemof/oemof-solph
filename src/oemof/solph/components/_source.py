@@ -18,6 +18,8 @@ from collections.abc import Hashable
 
 from oemof.network import Node
 
+from oemof.solph.flows import Flow
+
 
 class Source(Node):
     """A component which is designed for one output flow.
@@ -66,7 +68,7 @@ class Source(Node):
         self,
         label: Hashable = None,
         *,
-        outputs: dict,
+        outputs: dict[Node, Flow],
         parent_node: Node | None = None,
         custom_properties: dict | None = None,
     ):

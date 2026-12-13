@@ -27,6 +27,8 @@ from pyomo.environ import Piecewise
 from pyomo.environ import Set
 from pyomo.environ import Var
 
+from oemof.solph.flows import Flow
+
 
 class PiecewiseLinearConverter(Node):
     """Component to model an energy converter with one input and one output
@@ -72,8 +74,8 @@ PiecewiseLinearConverter'>
         self,
         label: str | tuple,
         *,
-        inputs: dict,
-        outputs: dict,
+        inputs: dict[Node, Flow],
+        outputs: dict[Node, Flow],
         conversion_function: Callable,
         in_breakpoints: list,
         pw_repn: str,

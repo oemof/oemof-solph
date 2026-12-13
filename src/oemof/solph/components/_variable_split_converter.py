@@ -100,7 +100,7 @@ class VariableSplitConverter(Converter):
         self,
         label: Hashable = None,
         inputs: dict[Node, Flow] | None = None,
-        outputs: dict | None = None,
+        outputs: dict[Node, Flow] | None = None,
         parent_node: Node | None = None,
         conversion_factors: dict | None = None,
         conversion_factors_secondary_state: dict | None = None,

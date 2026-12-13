@@ -49,7 +49,7 @@ class Bus(Node):
         label: Hashable = None,
         *,
         inputs: dict[Node, Flow] | None = None,
-        outputs: dict | None = None,
+        outputs: dict[Node, Flow] | None = None,
         parent_node: Node | None = None,
         balanced: bool = True,
         custom_properties: dict | None = None,

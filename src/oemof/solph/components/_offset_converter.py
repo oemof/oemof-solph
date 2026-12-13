@@ -142,7 +142,7 @@ class OffsetConverter(Node):
     def __init__(
         self,
         inputs: dict[Node, Flow] | None,
-        outputs: dict | None,
+        outputs: dict[Node, Flow] | None,
         parent_node: Node | None = None,
         label: Hashable = None,
         conversion_factors: dict | None = None,
