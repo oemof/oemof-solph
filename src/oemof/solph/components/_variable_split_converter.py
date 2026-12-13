@@ -30,6 +30,7 @@ from pyomo.environ import Set
 from oemof.solph._plumbing import SequenceDict
 from oemof.solph._plumbing import sequence
 from oemof.solph.components import Converter
+from oemof.solph.flows import Flow
 
 
 def _conversion_points_are_equal(point_1, point_2):
@@ -98,7 +99,7 @@ class VariableSplitConverter(Converter):
     def __init__(
         self,
         label: Hashable = None,
-        inputs: dict | None = None,
+        inputs: dict[Node, Flow] | None = None,
         outputs: dict | None = None,
         parent_node: Node | None = None,
         conversion_factors: dict | None = None,

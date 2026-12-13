@@ -167,7 +167,7 @@ class GenericStorage(Node):
     def __init__(
         self,
         label: Hashable = None,
-        inputs: dict | None = None,
+        inputs: dict[Node, Flow] | None = None,
         outputs: dict | None = None,
         parent_node: Node | None = None,
         nominal_capacity: float | Investment | None = None,

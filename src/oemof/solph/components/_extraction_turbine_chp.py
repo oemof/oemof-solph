@@ -27,6 +27,7 @@ from oemof.network import Node
 from oemof.solph.components._variable_split_converter import (
     VariableSplitConverter,
 )
+from oemof.solph.flows import Flow
 
 
 class ExtractionTurbineCHP(VariableSplitConverter):
@@ -76,7 +77,7 @@ class ExtractionTurbineCHP(VariableSplitConverter):
         self,
         conversion_factor_full_condensation: dict,
         label: Hashable = None,
-        inputs: dict | None = None,
+        inputs: dict[Node, Flow] | None = None,
         outputs: dict | None = None,
         parent_node: Node | None = None,
         conversion_factors: dict | None = None,

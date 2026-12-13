@@ -29,6 +29,7 @@ from pyomo.environ import Constraint
 
 from oemof.solph._helpers import warn_if_missing_attribute
 from oemof.solph._plumbing import SequenceDict
+from oemof.solph.flows import Flow
 
 
 class Link(Node):
@@ -83,7 +84,7 @@ class Link(Node):
     def __init__(
         self,
         label: Hashable = None,
-        inputs: dict | None = None,
+        inputs: dict[Node, Flow] | None = None,
         outputs: dict | None = None,
         parent_node: Node | None = None,
         conversion_factors: dict | None = None,

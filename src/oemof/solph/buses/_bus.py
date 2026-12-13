@@ -22,6 +22,8 @@ from pyomo.core import BuildAction
 from pyomo.core import Constraint
 from pyomo.core.base.block import ScalarBlock
 
+from oemof.solph.flows import Flow
+
 
 class Bus(Node):
     """A balance object. Every component has to be connected to buses.
@@ -46,7 +48,7 @@ class Bus(Node):
         self,
         label: Hashable = None,
         *,
-        inputs: dict | None = None,
+        inputs: dict[Node, Flow] | None = None,
         outputs: dict | None = None,
         parent_node: Node | None = None,
         balanced: bool = True,

@@ -32,6 +32,7 @@ from pyomo.environ import Set
 
 from oemof.solph._plumbing import SequenceDict
 from oemof.solph.buses._bus import Bus
+from oemof.solph.flows import Flow
 
 
 class OffsetConverter(Node):
@@ -140,7 +141,7 @@ class OffsetConverter(Node):
 
     def __init__(
         self,
-        inputs: dict | None,
+        inputs: dict[Node, Flow] | None,
         outputs: dict | None,
         parent_node: Node | None = None,
         label: Hashable = None,

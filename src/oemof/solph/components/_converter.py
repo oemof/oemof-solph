@@ -30,6 +30,7 @@ from pyomo.core.base.block import ScalarBlock
 
 from oemof.solph._helpers import warn_if_missing_attribute
 from oemof.solph._plumbing import SequenceDict
+from oemof.solph.flows import Flow
 
 
 class Converter(Node):
@@ -96,7 +97,7 @@ class Converter(Node):
     def __init__(
         self,
         label: Hashable = None,
-        inputs: dict | None = None,
+        inputs: dict[Node, Flow] | None = None,
         outputs: dict | None = None,
         parent_node: Node | None = None,
         conversion_factors: dict | None = None,
