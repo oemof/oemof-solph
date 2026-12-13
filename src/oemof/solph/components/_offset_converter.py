@@ -20,8 +20,6 @@ SPDX-License-Identifier: MIT
 
 """
 
-from __future__ import annotations
-
 from collections.abc import Hashable
 
 from oemof.network import Node
