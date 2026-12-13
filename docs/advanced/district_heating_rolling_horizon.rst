@@ -33,6 +33,8 @@ consider a longer horizon or an explicit terminal-value constraint.
 The loop below rebuilds a model for every window. The final storage value after
 the applied part is divided by the fixed capacity and becomes the next solve's
 ``initial_storage_level``.
+The model keeps a 10% reserve (``min_storage_level=0.1``), so the initial level
+must be between 0.1 and 1.
 
 .. literalinclude:: /../tutorials/advanced/district_heating_rolling_horizon/district_heating_rolling_horizon.py
     :language: python

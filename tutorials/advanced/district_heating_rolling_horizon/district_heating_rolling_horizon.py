@@ -13,8 +13,8 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
-from oemof import solph
 
+from oemof import solph
 
 GAS_BOILER = "gas boiler"
 HEAT_PUMP = "heat pump"
@@ -24,6 +24,7 @@ HEAT_BUS = "heat network"
 GAS_BUS = "gas network"
 WASTE_HEAT_BUS = "waste heat network"
 ELECTRICITY_BUS = "electricity network"
+MIN_STORAGE_LEVEL = 0.1
 
 
 def solve_window(
@@ -37,7 +38,7 @@ def solve_window(
 ):
     """Build and solve one dispatch window with a fixed starting storage SOC."""
     if not isinstance(data.index, pd.DatetimeIndex):
-        raise ValueError("data must have an hourly DatetimeIndex")
+        raise TypeError("data must have an hourly DatetimeIndex")
     expected_index = pd.date_range(
         start=data.index[0], periods=len(data.index), freq="h"
     )
@@ -46,7 +47,9 @@ def solve_window(
 
     # CSV parsing drops pandas' frequency metadata. Supplying the frequency
     # explicitly also keeps short final windows from trying to infer it.
-    system = solph.EnergySystem(timeindex=expected_index, infer_last_interval=True)
+    system = solph.EnergySystem(
+        timeindex=expected_index, infer_last_interval=True
+    )
     heat_bus = solph.Bus(label=HEAT_BUS)
     gas_bus = solph.Bus(label=GAS_BUS)
     waste_heat_bus = solph.Bus(label=WASTE_HEAT_BUS)
@@ -132,7 +135,7 @@ def solve_window(
                 )
             },
             loss_rate=0.001,
-            min_storage_level=0.1,
+            min_storage_level=MIN_STORAGE_LEVEL,
         ),
     )
 
@@ -153,7 +156,8 @@ def run_rolling_horizon(
     """Run dispatch, applying only the first ``step_hours`` of each solve.
 
     The storage content after the applied part of a window becomes the initial
-    level of the next solve. ``data`` must contain hourly heat demand, gas
+    level of the next solve. The 10% storage reserve means the initial level
+    must be between 0.1 and 1. ``data`` must contain hourly heat demand, gas
     price, and electricity spot price columns.
     """
     if data.empty:
@@ -162,9 +166,15 @@ def run_rolling_horizon(
         raise ValueError("horizon_hours and step_hours must be positive")
     if step_hours > horizon_hours:
         raise ValueError("step_hours cannot exceed horizon_hours")
-    if not 0 <= initial_storage_level <= 1:
-        raise ValueError("initial_storage_level must be between 0 and 1")
-    if storage_capacity <= 0 or gas_boiler_capacity <= 0 or heat_pump_capacity <= 0:
+    if not MIN_STORAGE_LEVEL <= initial_storage_level <= 1:
+        raise ValueError(
+            f"initial_storage_level must be between {MIN_STORAGE_LEVEL} and 1"
+        )
+    if (
+        storage_capacity <= 0
+        or gas_boiler_capacity <= 0
+        or heat_pump_capacity <= 0
+    ):
         raise ValueError("all capacities must be positive")
     required_columns = {"heat demand", "gas price", "el_spot_price"}
     missing_columns = required_columns.difference(data.columns)
@@ -195,7 +205,9 @@ def run_rolling_horizon(
         applied = pd.DataFrame(
             {
                 "heat demand": forecast["heat demand"].iloc[:applied_steps],
-                "gas boiler": flows[(GAS_BOILER, HEAT_BUS)].iloc[:applied_steps],
+                "gas boiler": flows[(GAS_BOILER, HEAT_BUS)].iloc[
+                    :applied_steps
+                ],
                 "heat pump": flows[(HEAT_PUMP, HEAT_BUS)].iloc[:applied_steps],
                 "storage charge": flows[(HEAT_BUS, HEAT_STORAGE)].iloc[
                     :applied_steps

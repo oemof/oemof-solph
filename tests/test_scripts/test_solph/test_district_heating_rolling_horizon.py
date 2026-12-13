@@ -6,6 +6,7 @@ import runpy
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 SCRIPT_PATH = (
     Path(__file__).resolve().parents[3]
@@ -77,3 +78,42 @@ def test_rolling_horizon_handles_csv_index_and_partial_final_window():
     assert len(dispatch) == len(data)
     assert dispatch.index.equals(index)
     assert dispatch["unserved heat"].sum() == 0
+
+
+def test_rolling_horizon_rejects_initial_storage_below_minimum():
+    run_rolling_horizon = runpy.run_path(str(SCRIPT_PATH))[
+        "run_rolling_horizon"
+    ]
+    index = pd.date_range("2019-01-01", periods=1, freq="h")
+    data = pd.DataFrame(
+        {
+            "heat demand": [6.0],
+            "gas price": [24.0],
+            "el_spot_price": [20.0],
+        },
+        index=index,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match=r"initial_storage_level must be between 0\.1 and 1",
+    ):
+        run_rolling_horizon(data, initial_storage_level=0.05)
+
+
+def test_rolling_horizon_requires_datetime_index():
+    run_rolling_horizon = runpy.run_path(str(SCRIPT_PATH))[
+        "run_rolling_horizon"
+    ]
+    data = pd.DataFrame(
+        {
+            "heat demand": [6.0],
+            "gas price": [24.0],
+            "el_spot_price": [20.0],
+        }
+    )
+
+    with pytest.raises(
+        TypeError, match="data must have an hourly DatetimeIndex"
+    ):
+        run_rolling_horizon(data)
