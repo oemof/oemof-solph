@@ -101,6 +101,35 @@ def test_rolling_horizon_rejects_initial_storage_below_minimum():
         run_rolling_horizon(data, initial_storage_level=0.05)
 
 
+def test_rolling_horizon_rounds_minimum_soc_for_next_window():
+    run_rolling_horizon = runpy.run_path(str(SCRIPT_PATH))[
+        "run_rolling_horizon"
+    ]
+    index = pd.date_range("2019-01-01", periods=3, freq="h")
+    data = pd.DataFrame(
+        {
+            "heat demand": [6.0] * len(index),
+            "gas price": [24.0] * len(index),
+            "el_spot_price": [20.0] * len(index),
+        },
+        index=index,
+    )
+
+    dispatch = run_rolling_horizon(
+        data,
+        horizon_hours=2,
+        step_hours=1,
+        initial_storage_level=0.1,
+        gas_boiler_capacity=3,
+        heat_pump_capacity=2,
+        storage_capacity=43,
+        solver="highs",
+    )
+
+    assert len(dispatch) == len(data)
+    assert dispatch["storage content"].iloc[0] == pytest.approx(4.3)
+
+
 def test_rolling_horizon_requires_datetime_index():
     run_rolling_horizon = runpy.run_path(str(SCRIPT_PATH))[
         "run_rolling_horizon"

@@ -9,6 +9,7 @@ uses the input time series directly, so it is perfect within the selected
 horizon; a real controller would pass its demand and price forecasts instead.
 """
 
+from math import isclose
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -25,6 +26,7 @@ GAS_BUS = "gas network"
 WASTE_HEAT_BUS = "waste heat network"
 ELECTRICITY_BUS = "electricity network"
 MIN_STORAGE_LEVEL = 0.1
+STORAGE_LEVEL_BOUND_TOLERANCE = 1e-12
 
 
 def solve_window(
@@ -143,6 +145,25 @@ def solve_window(
     return model.solve(solver=solver)
 
 
+def _normalize_storage_level(storage_level):
+    """Snap solver roundoff at storage bounds back to the exact bound."""
+    if storage_level < MIN_STORAGE_LEVEL and isclose(
+        storage_level,
+        MIN_STORAGE_LEVEL,
+        rel_tol=0.0,
+        abs_tol=STORAGE_LEVEL_BOUND_TOLERANCE,
+    ):
+        return MIN_STORAGE_LEVEL
+    if storage_level > 1.0 and isclose(
+        storage_level,
+        1.0,
+        rel_tol=0.0,
+        abs_tol=STORAGE_LEVEL_BOUND_TOLERANCE,
+    ):
+        return 1.0
+    return storage_level
+
+
 def run_rolling_horizon(
     data,
     horizon_hours=72,
@@ -227,7 +248,7 @@ def run_rolling_horizon(
             index=forecast.index[:applied_steps],
         )
         applied_windows.append(applied)
-        initial_storage_level = (
+        initial_storage_level = _normalize_storage_level(
             float(storage_content.iloc[applied_steps]) / storage_capacity
         )
 
