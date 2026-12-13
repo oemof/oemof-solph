@@ -36,6 +36,9 @@ def investment_limit(model, limit=None):
         if hasattr(m, "InvestmentFlowBlock"):
             expr += m.InvestmentFlowBlock.investment_costs
 
+        if hasattr(m, "InvestNonConvexFlowBlock"):
+            expr += m.InvestNonConvexFlowBlock.investment_costs
+
         if hasattr(m, "GenericInvestmentStorageBlock"):
             expr += m.GenericInvestmentStorageBlock.investment_costs
 
@@ -137,20 +140,27 @@ def additional_investment_flow_limit(model, keyword, limit=None):
     invest_flows = {}
 
     for i, o in model.flows:
+        investment = model.flows[i, o].investment
         if (
-            model.flows[i, o].investment is not None
-            and keyword in model.flows[i, o].investment.custom_properties
+            investment is not None
+            and investment.custom_properties is not None
+            and keyword in investment.custom_properties
         ):
-            invest_flows[(i, o)] = model.flows[i, o].investment
+            invest_flows[(i, o)] = investment
 
     limit_name = "invest_limit_" + keyword
+
+    def _invest_var(i, o, p):
+        if (i, o) in model.InvestNonConvexFlowBlock.INVEST_NON_CONVEX_FLOWS:
+            return model.InvestNonConvexFlowBlock.invest[i, o, p]
+        return model.InvestmentFlowBlock.invest[i, o, p]
 
     setattr(
         model,
         limit_name,
         po.Expression(
             expr=sum(
-                model.InvestmentFlowBlock.invest[i, o, p]
+                _invest_var(i, o, p)
                 * invest_flows[i, o].custom_properties[keyword]
                 for (i, o) in invest_flows
                 for p in model.CAPACITY_PERIODS
