@@ -101,7 +101,7 @@ om = solph.Model(energysystem)
 
 # if tee_switch is true solver messages will be displayed
 logging.info("Solve the optimization problem")
-om.solve(solver="cbc", solve_kwargs={"tee": True})
+solver_results = om.solve(solver="cbc", solve_kwargs={"tee": True}).solver
 
 ##########################################################################
 # Check and plot the results
@@ -109,7 +109,6 @@ om.solve(solver="cbc", solve_kwargs={"tee": True})
 
 # check if the new result object is working for custom components
 results = solph.processing.results(om)
-meta_results = solph.processing.meta_results(om)
 
 # Concatenate flows:
 flows = pd.concat([flow["sequences"] for flow in results.values()], axis=1)
@@ -125,7 +124,7 @@ def test_weighted_full_load_hours():
 
 def test_weighted_variable_costs():
     """Tests if variable costs are weighted accordingly to TSAM occurrences"""
-    assert meta_results["objective"] == (
+    assert solver_results.objective == (
         flows["source-electricity"].iloc[6] * 0.1
         + flows["source-electricity"].iloc[7] * 0.2
         + (

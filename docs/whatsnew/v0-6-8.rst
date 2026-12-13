@@ -25,12 +25,17 @@ Bug fixes
 Other changes
 #############
 
+* Tests read the objective and termination condition from the
+  ``Results.solver`` returned by ``Model.solve()`` instead of the deprecated
+  ``processing.meta_results()`` and ``Model.solver_results``.
+
 Contributors
 ############
 
 * Patrik Schönfeldt
 * Geert Petrin
 * maoji-y
+* Manav Doshi
 
 Acknowledgements
 ################

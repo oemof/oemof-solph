@@ -45,12 +45,7 @@ def test_multi_input_sink():
         )
 
     model = solph.Model(es)
-    model.solve("cbc")
+    solver_results = model.solve("cbc").solver
 
-    assert (
-        model.solver_results["Solver"][0]["Termination condition"]
-        != "infeasible"
-    )
-    meta_results = solph.processing.meta_results(model)
-
-    assert meta_results["objective"] == pytest.approx(num_in * steps * costs)
+    assert solver_results.termination_condition != "infeasible"
+    assert solver_results.objective == pytest.approx(num_in * steps * costs)
