@@ -20,6 +20,7 @@ SPDX-License-Identifier: MIT
 """
 
 import warnings
+from collections.abc import Hashable
 
 from oemof.network import Node
 
@@ -74,7 +75,7 @@ class ExtractionTurbineCHP(VariableSplitConverter):
     def __init__(
         self,
         conversion_factor_full_condensation: dict,
-        label: str | tuple | None = None,
+        label: Hashable = None,
         inputs: dict | None = None,
         outputs: dict | None = None,
         parent_node: Node | None = None,

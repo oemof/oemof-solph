@@ -14,6 +14,8 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
+
 from oemof.network import Node
 
 
@@ -44,7 +46,7 @@ class Sink(Node):
 
     def __init__(
         self,
-        label: str | tuple | None = None,
+        label: Hashable = None,
         *,
         inputs: dict,
         parent_node: Node | None = None,

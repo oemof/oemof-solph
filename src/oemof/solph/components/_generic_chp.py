@@ -18,6 +18,8 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
+
 import numpy as np
 from oemof.network import Node
 from pyomo.core.base.block import ScalarBlock
@@ -127,7 +129,7 @@ class GenericCHP(Node):
         beta: list[float],
         back_pressure: bool,
         parent_node: Node | None = None,
-        label: str | tuple | None = None,
+        label: Hashable = None,
         custom_properties: dict | None = None,
     ):
         if custom_properties is None:

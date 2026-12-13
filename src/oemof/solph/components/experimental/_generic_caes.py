@@ -17,6 +17,8 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
+
 from oemof.network import Node
 from pyomo.core.base.block import ScalarBlock
 from pyomo.environ import Binary
@@ -99,7 +101,7 @@ class GenericCAES(Node):
 
     def __init__(
         self,
-        label: str | tuple | None,
+        label: Hashable,
         *,
         electrical_input: dict,
         fuel_input: dict,

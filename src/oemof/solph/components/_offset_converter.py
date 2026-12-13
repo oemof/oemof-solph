@@ -22,6 +22,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from collections.abc import Hashable
+
 from oemof.network import Node
 from pyomo.core import BuildAction
 from pyomo.core.base.block import ScalarBlock
@@ -141,7 +143,7 @@ class OffsetConverter(Node):
         inputs: dict | None,
         outputs: dict | None,
         parent_node: Node | None = None,
-        label: str | tuple | None = None,
+        label: Hashable = None,
         conversion_factors: dict | None = None,
         normed_offsets: dict | None = None,
         custom_properties: dict | None = None,

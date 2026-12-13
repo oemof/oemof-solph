@@ -17,6 +17,7 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
 from warnings import warn
 
 from oemof.network import Node
@@ -81,7 +82,7 @@ class Link(Node):
 
     def __init__(
         self,
-        label: str | tuple | None = None,
+        label: Hashable = None,
         inputs: dict | None = None,
         outputs: dict | None = None,
         parent_node: Node | None = None,

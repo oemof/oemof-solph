@@ -19,6 +19,8 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
+
 from oemof.network import Node
 from pyomo.core.base.block import ScalarBlock
 from pyomo.environ import BuildAction
@@ -95,7 +97,7 @@ class VariableSplitConverter(Converter):
 
     def __init__(
         self,
-        label: str | tuple | None = None,
+        label: Hashable = None,
         inputs: dict | None = None,
         outputs: dict | None = None,
         parent_node: Node | None = None,

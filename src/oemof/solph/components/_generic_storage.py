@@ -24,6 +24,7 @@ SPDX-License-Identifier: MIT
 
 import math
 import numbers
+from collections.abc import Hashable
 from collections.abc import Iterable
 from warnings import warn
 
@@ -53,7 +54,7 @@ class GenericStorage(Node):
     Parameters
     ----------
     nominal_capacity : numeric, :math:`E_{nom}` or
-            :class:`oemof.solph.options.Investment` object
+        :class:`oemof.solph.options.Investment` object
         Absolute nominal capacity of the storage, fixed value or
         object describing parameter of investment optimisations.
     invest_relation_input_capacity : numeric (iterable or scalar) or None, :math:`r_{cap,in}`
@@ -83,12 +84,10 @@ class GenericStorage(Node):
     fixed_losses_relative : numeric (iterable or scalar), :math:`\gamma(t)`
         Losses per hour that are independent of the storage content but
         proportional to nominal storage capacity.
-
         Note: Fixed losses are not supported in investment mode.
     fixed_losses_absolute : numeric (iterable or scalar), :math:`\delta(t)`
         Losses per hour that are independent of storage content and independent
         of nominal storage capacity.
-
         Note: Fixed losses are not supported in investment mode.
     inflow_conversion_factor : numeric (iterable or scalar), :math:`\eta_i(t)`
         The relative conversion factor, i.e. efficiency associated with the
@@ -167,7 +166,7 @@ class GenericStorage(Node):
 
     def __init__(
         self,
-        label: str | tuple | None = None,
+        label: Hashable = None,
         inputs: dict | None = None,
         outputs: dict | None = None,
         parent_node: Node | None = None,

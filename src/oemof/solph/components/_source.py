@@ -14,6 +14,8 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
+
 from oemof.network import Node
 
 
@@ -62,7 +64,7 @@ class Source(Node):
 
     def __init__(
         self,
-        label: str | tuple | None = None,
+        label: Hashable = None,
         *,
         outputs: dict,
         parent_node: Node | None = None,

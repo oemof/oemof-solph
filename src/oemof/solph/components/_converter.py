@@ -21,6 +21,8 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
+
 from oemof.network import Node
 from pyomo.core import BuildAction
 from pyomo.core import Constraint
@@ -93,7 +95,7 @@ class Converter(Node):
 
     def __init__(
         self,
-        label: str | tuple | None = None,
+        label: Hashable = None,
         inputs: dict | None = None,
         outputs: dict | None = None,
         parent_node: Node | None = None,
