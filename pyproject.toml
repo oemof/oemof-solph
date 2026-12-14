@@ -94,6 +94,7 @@ dev = [
     "oemof.demand",
     "openpyxl",
     "pytest",
+    "pytz",
     "sphinx",
     "sphinx-copybutton",
     "sphinx-design",
