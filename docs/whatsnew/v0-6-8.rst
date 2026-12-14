@@ -18,6 +18,10 @@ Documentation
   :ref:`district_heating_portfolio_optimization_label` tutorial (#1368).
 * Add comprehensive examples about how variable temperature can be optimised,
   see :ref:`variable_temperature_optimization_example_label` (#1357).
+* Fix how to retrieve the value of an integral limit after optimization
+  in the docstring of ``generic_integral_limit`` (#1034).
+* Rename the leftover ``trsf`` variables in the ``Converter`` docstrings
+  (#1130).
 
 Bug fixes
 #########
@@ -31,6 +35,7 @@ Contributors
 * Patrik Schönfeldt
 * Geert Petrin
 * maoji-y
+* Kirill Morozov
 
 Acknowledgements
 ################

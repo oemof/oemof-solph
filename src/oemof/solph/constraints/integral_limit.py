@@ -25,6 +25,10 @@ def emission_limit(om, flows=None, limit=None):
     Short handle for generic_integral_limit() with keyword="emission_factor".
     Can be used to impose an emissions budget limit in a multi-period model.
 
+    The total emissions can be retrieved after optimization by calling
+    ``om.integral_limit_emission_factor()``, see
+    :func:`generic_integral_limit`.
+
     Note
     ----
     Flow objects require an attribute "emission_factor"!
@@ -48,9 +52,11 @@ def generic_integral_limit(
     The attribute named keyword has to be added
     to every flow you want to take into account.
 
-    Total value of keyword attributes after optimization can be retrieved
-    calling the
-    `om.oemof.solph._models.Model.integral_limit_${keyword}()`.
+    The total value of the keyword attributes is stored in the model as a
+    Pyomo expression named `limit_name` (``integral_limit_{keyword}`` by
+    default). After optimization, its value can be retrieved by calling
+    the expression, e.g. ``om.integral_limit_my_factor()``, or with
+    ``pyomo.environ.value(om.integral_limit_my_factor)``.
 
     Parameters
     ----------
