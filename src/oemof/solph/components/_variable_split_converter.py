@@ -257,8 +257,8 @@ class VariableSplitConverterBlock(ScalarBlock):
         group : list
             List of
             :class:`oemof.solph.components.experimental._variable_split_converter.VariableSplitConverter`
-            (trsf) objects for which the linear relation of inputs
-            and outputs is created e.g. group = [trsf1, trsf2, trsf3, ...].
+            objects for which the linear relation of inputs
+            and outputs is created e.g. group = [conv1, conv2, conv3, ...].
             Note that the relation is created for all existing relations
             of the inputs and all outputs of the converter-like object.
             The components inside the list need to hold all needed attributes.
