@@ -40,6 +40,8 @@ from .helpers import flatten
 PERIOD_INDEXES = (
     "invest",
     "total",
+    "nominal_capacity",
+    "storage_capacity",
     "old",
     "old_end",
     "old_exo",
@@ -202,6 +204,7 @@ def set_sequences_index(df, result_index):
             df.index = result_index
         except ValueError:
             raise ValueError("Results extraction failed!")
+    return df
 
 
 def results(model, remove_last_time_point=False):
@@ -297,12 +300,10 @@ def results(model, remove_last_time_point=False):
 
     # Results extraction for a multi-period model
     else:
-        period_indexed = ["invest", "total", "old", "old_end", "old_exo"]
-
         result = _extract_multi_period_model_result(
             model,
             df_dict,
-            period_indexed,
+            PERIOD_INDEXES,
             result,
             result_index,
             remove_last_time_point,
@@ -318,11 +319,7 @@ def results(model, remove_last_time_point=False):
             duals = [
                 model.dual[model.BusBlock.balance[bus, t]] for _, t in timestep
             ]
-            if model.es.transitional_single_period:
-                df = pd.DataFrame({"duals": duals}, index=result_index[:-1])
-            # TODO: Align with standard model
-            else:
-                df = pd.DataFrame({"duals": duals}, index=result_index)
+            df = pd.DataFrame({"duals": duals}, index=result_index[:-1])
             if (bus, None) not in result.keys():
                 result[(bus, None)] = {
                     "sequences": df,
@@ -431,14 +428,22 @@ def _extract_multi_period_model_result(
             key: val + model.es.capacity_periods[0].min().year
             for key, val in enumerate(model.es.capacity_period_years)
         }
-        period_scalars = df_dict[k].loc[:, period_cols].dropna()
+        period_scalars = df_dict[k].loc[:, period_cols].dropna(how="all")
         sequences = df_dict[k].loc[
             :, [col for col in df_dict[k].columns if col not in period_cols]
         ]
         if remove_last_time_point:
-            set_sequences_index(sequences, result_index[:-1])
+            if sequences.empty:
+                sequences = pd.DataFrame(index=result_index[:-1])
+            else:
+                sequences = set_sequences_index(sequences, result_index[:-1])
         else:
-            set_sequences_index(sequences, result_index)
+            if sequences.empty:
+                sequences = pd.DataFrame(index=result_index)
+            else:
+                sequences = sequences.copy()
+                sequences.loc[sequences.index[-1] + 1, :] = np.nan
+                sequences = set_sequences_index(sequences, result_index)
         if period_scalars.empty:
             period_scalars = pd.DataFrame(index=d.values())
         try:

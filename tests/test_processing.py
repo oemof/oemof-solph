@@ -11,8 +11,10 @@ available from its original location oemof/tests/test_processing.py
 SPDX-License-Identifier: MIT
 """
 
+import numpy as np
 import pandas
 import pytest
+from oemof.tools.debugging import ExperimentalFeatureWarning
 from pandas.testing import assert_frame_equal
 from pandas.testing import assert_series_equal
 
@@ -431,3 +433,149 @@ def test_meta_results_warns_and_works_with_highs():
     assert set(meta) == {"objective", "problem", "solver"}
     assert meta["problem"]["MIPGap"] == pytest.approx(0)
     assert meta["solver"]["Termination condition"] == "optimal"
+
+
+def test_set_sequences_index():
+    idx = pandas.date_range("2020-01-01", periods=3, freq="h")
+
+    exact = pandas.DataFrame({"flow": [1.0, 2.0, 3.0]})
+    reindexed_exact = processing.set_sequences_index(exact, idx)
+    assert list(reindexed_exact.index) == list(idx)
+
+    longer = pandas.DataFrame({"storage_content": [1.0, 2.0, 3.0, 4.0]})
+    reindexed_trimmed = processing.set_sequences_index(longer, idx)
+    assert list(reindexed_trimmed.index) == list(idx)
+    assert reindexed_trimmed["storage_content"].tolist() == [1.0, 2.0, 3.0]
+
+    too_short = pandas.DataFrame({"flow": [1.0, 2.0]})
+    with pytest.raises(ValueError, match="Results extraction failed!"):
+        processing.set_sequences_index(too_short, idx)
+
+
+def test_multi_period_results_extraction():
+    t1 = pandas.date_range("2020-01-01", periods=5, freq="h")
+    t2 = pandas.date_range("2021-01-01", periods=6, freq="h")
+    timeindex = t1.union(t2)
+
+    with pytest.warns(ExperimentalFeatureWarning):
+        es = EnergySystem(
+            timeindex=timeindex,
+            investment_times=(timeindex[0], timeindex[5], timeindex[-1]),
+            infer_last_interval=False,
+        )
+
+    b_el = Bus(label="el")
+    sink = Sink(
+        label="demand",
+        inputs={b_el: Flow(fix=[10] * 10, nominal_capacity=1)},
+    )
+    src = Source(
+        label="wind",
+        outputs={
+            b_el: Flow(
+                nominal_capacity=Investment(
+                    ep_costs=10, lifetime=10, maximum=100
+                ),
+                variable_costs=1,
+            )
+        },
+    )
+    stor = GenericStorage(
+        label="storage",
+        inputs={b_el: Flow()},
+        outputs={b_el: Flow()},
+        nominal_capacity=Investment(ep_costs=5, lifetime=10, maximum=50),
+        balanced=False,
+        initial_storage_level=0.0,
+    )
+    es.add(b_el, sink, src, stor)
+
+    om = Model(es)
+    om._receive_duals()
+    om.solve(solver="highs")
+
+    res = processing.results(om, remove_last_time_point=False)
+    flow_seq = res[(src, b_el)]["sequences"]
+    stor_seq = res[(stor, None)]["sequences"]
+    flow_ps = res[(src, b_el)]["period_scalars"]
+    stor_ps = res[(stor, None)]["period_scalars"]
+    dual_seq = res[(b_el, None)]["sequences"]
+
+    assert list(flow_seq.index) == list(es.timeindex)
+    assert list(stor_seq.index) == list(es.timeindex)
+    assert list(flow_seq.columns) == ["flow"]
+    assert list(stor_seq.columns) == ["storage_content"]
+    assert np.isnan(flow_seq["flow"].iloc[-1])
+    assert flow_seq["flow"].iloc[:-1].tolist() == pytest.approx([10.0] * 10)
+    assert not np.isnan(stor_seq["storage_content"].iloc[-1])
+    assert set(flow_ps.columns) == {"invest", "nominal_capacity"}
+    assert set(stor_ps.columns) == {"invest", "storage_capacity"}
+    assert list(flow_ps.index) == [2020, 2021]
+    assert list(stor_ps.index) == [2020, 2021]
+    assert flow_ps.index.name == "period"
+    assert flow_ps.loc[2020, "invest"] == pytest.approx(10.0)
+    assert flow_ps.loc[2021, "nominal_capacity"] == pytest.approx(10.0)
+    assert list(dual_seq.index) == list(es.timeindex[:-1])
+    assert len(dual_seq["duals"]) == 10
+
+    node_view = views.node(res, "el")
+    assert "sequences" in node_view and "period_scalars" in node_view
+
+    res_trimmed = processing.results(om, remove_last_time_point=True)
+    flow_seq_trim = res_trimmed[(src, b_el)]["sequences"]
+    stor_seq_trim = res_trimmed[(stor, None)]["sequences"]
+    assert list(flow_seq_trim.index) == list(es.timeindex[:-1])
+    assert list(stor_seq_trim.index) == list(es.timeindex[:-1])
+    assert not flow_seq_trim["flow"].isna().any()
+    assert not stor_seq_trim["storage_content"].isna().any()
+
+
+def test_multi_period_results_nonconvex_and_infer_last_interval():
+    timeindex = pandas.date_range("2020-01-01", periods=6, freq="h")
+    with pytest.warns(ExperimentalFeatureWarning):
+        es = EnergySystem(
+            timeindex=timeindex,
+            investment_times=(
+                timeindex[0],
+                timeindex[3],
+                timeindex[-1] + pandas.Timedelta(hours=1),
+            ),
+            infer_last_interval=True,
+        )
+
+    b_el = Bus(label="el")
+    sink = Sink(
+        label="demand",
+        inputs={b_el: Flow(fix=[5] * 6, nominal_capacity=1)},
+    )
+    src = Source(
+        label="wind",
+        outputs={
+            b_el: Flow(
+                nominal_capacity=Investment(
+                    ep_costs=10,
+                    nonconvex=True,
+                    offset=2,
+                    minimum=1,
+                    maximum=50,
+                ),
+            )
+        },
+    )
+    es.add(b_el, sink, src)
+
+    om = Model(es)
+    om.solve(solver="highs")
+
+    res = processing.results(om)
+    flow_seq = res[(src, b_el)]["sequences"]
+    flow_ps = res[(src, b_el)]["period_scalars"]
+
+    assert list(flow_seq.index) == list(es.timeindex)
+    assert list(flow_seq.columns) == ["flow"]
+    assert np.isnan(flow_seq["flow"].iloc[-1])
+    assert set(flow_ps.columns) == {
+        "invest",
+        "invest_status",
+        "nominal_capacity",
+    }
