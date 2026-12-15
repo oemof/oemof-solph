@@ -100,7 +100,7 @@ class Converter(Node):
         inputs: dict[Node, Flow] | None = None,
         outputs: dict[Node, Flow] | None = None,
         parent_node: Node | None = None,
-        conversion_factors: dict | None = None,
+        conversion_factors: dict[Node, float] | None = None,
         custom_properties: dict | None = None,
     ):
         if inputs is None:

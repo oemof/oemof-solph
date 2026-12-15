@@ -143,8 +143,8 @@ class OffsetConverter(Node):
         outputs: dict[Node, Flow] | None,
         parent_node: Node | None = None,
         label: Hashable = None,
-        conversion_factors: dict | None = None,
-        normed_offsets: dict | None = None,
+        conversion_factors: dict[Node, float] | None = None,
+        normed_offsets: dict[Node, float] | None = None,
         custom_properties: dict | None = None,
     ):
         if custom_properties is None:

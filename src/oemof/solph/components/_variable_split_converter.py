@@ -102,8 +102,8 @@ class VariableSplitConverter(Converter):
         inputs: dict[Node, Flow] | None = None,
         outputs: dict[Node, Flow] | None = None,
         parent_node: Node | None = None,
-        conversion_factors: dict | None = None,
-        conversion_factors_secondary_state: dict | None = None,
+        conversion_factors: dict[Node, float] | None = None,
+        conversion_factors_secondary_state: dict[Node, float] | None = None,
         custom_properties: dict | None = None,
         allow_equal_states: bool = False,
     ):

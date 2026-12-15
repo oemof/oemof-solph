@@ -87,7 +87,7 @@ class Link(Node):
         inputs: dict[Node, Flow] | None = None,
         outputs: dict[Node, Flow] | None = None,
         parent_node: Node | None = None,
-        conversion_factors: dict | None = None,
+        conversion_factors: dict[Node, float] | None = None,
         custom_properties: dict | None = None,
     ):
         # compatibility with omeof.network w/o explicit named arguments
