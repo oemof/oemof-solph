@@ -19,6 +19,9 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
+
+from oemof.network import Node
 from pyomo.core.base.block import ScalarBlock
 from pyomo.environ import BuildAction
 from pyomo.environ import Constraint
@@ -27,6 +30,7 @@ from pyomo.environ import Set
 from oemof.solph._plumbing import SequenceDict
 from oemof.solph._plumbing import sequence
 from oemof.solph.components import Converter
+from oemof.solph.flows import Flow
 
 
 def _conversion_points_are_equal(point_1, point_2):
@@ -94,14 +98,14 @@ class VariableSplitConverter(Converter):
 
     def __init__(
         self,
-        label=None,
-        inputs=None,
-        outputs=None,
-        parent_node=None,
-        conversion_factors=None,
-        conversion_factors_secondary_state=None,
-        custom_properties=None,
-        allow_equal_states=False,
+        label: Hashable = None,
+        inputs: dict[Node, Flow] | None = None,
+        outputs: dict[Node, Flow] | None = None,
+        parent_node: Node | None = None,
+        conversion_factors: dict[Node, float] | None = None,
+        conversion_factors_secondary_state: dict[Node, float] | None = None,
+        custom_properties: dict | None = None,
+        allow_equal_states: bool = False,
     ):
         super().__init__(
             label=label,

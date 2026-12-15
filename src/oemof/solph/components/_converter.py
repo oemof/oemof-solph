@@ -21,6 +21,8 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
+
 from oemof.network import Node
 from pyomo.core import BuildAction
 from pyomo.core import Constraint
@@ -28,6 +30,7 @@ from pyomo.core.base.block import ScalarBlock
 
 from oemof.solph._helpers import warn_if_missing_attribute
 from oemof.solph._plumbing import SequenceDict
+from oemof.solph.flows import Flow
 
 
 class Converter(Node):
@@ -93,12 +96,12 @@ class Converter(Node):
 
     def __init__(
         self,
-        label=None,
-        inputs=None,
-        outputs=None,
-        parent_node=None,
-        conversion_factors=None,
-        custom_properties=None,
+        label: Hashable = None,
+        inputs: dict[Node, Flow] | None = None,
+        outputs: dict[Node, Flow] | None = None,
+        parent_node: Node | None = None,
+        conversion_factors: dict[Node, float] | None = None,
+        custom_properties: dict | None = None,
     ):
         if inputs is None:
             inputs = {}

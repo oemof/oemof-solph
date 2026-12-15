@@ -17,6 +17,10 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Callable
+from collections.abc import Hashable
+from collections.abc import Iterable
+
 from oemof.network import Node
 from pyomo.core.base.block import ScalarBlock
 from pyomo.environ import BuildAction
@@ -24,6 +28,8 @@ from pyomo.environ import Constraint
 from pyomo.environ import Piecewise
 from pyomo.environ import Set
 from pyomo.environ import Var
+
+from oemof.solph.flows import Flow
 
 
 class PiecewiseLinearConverter(Node):
@@ -68,15 +74,15 @@ PiecewiseLinearConverter'>
 
     def __init__(
         self,
-        label,
+        label: Hashable,
         *,
-        inputs,
-        outputs,
-        conversion_function,
-        in_breakpoints,
-        pw_repn,
-        parent_node=None,
-        custom_properties=None,
+        inputs: dict[Node, Flow],
+        outputs: dict[Node, Flow],
+        conversion_function: Callable,
+        in_breakpoints: Iterable[float],
+        pw_repn: str,
+        parent_node: Node | None = None,
+        custom_properties: dict | None = None,
     ):
         super().__init__(
             label,

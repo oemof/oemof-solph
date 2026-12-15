@@ -20,10 +20,14 @@ SPDX-License-Identifier: MIT
 """
 
 import warnings
+from collections.abc import Hashable
+
+from oemof.network import Node
 
 from oemof.solph.components._variable_split_converter import (
     VariableSplitConverter,
 )
+from oemof.solph.flows import Flow
 
 
 class ExtractionTurbineCHP(VariableSplitConverter):
@@ -71,12 +75,12 @@ class ExtractionTurbineCHP(VariableSplitConverter):
 
     def __init__(
         self,
-        conversion_factor_full_condensation,
-        label=None,
-        inputs=None,
-        outputs=None,
-        parent_node=None,
-        conversion_factors=None,
+        conversion_factor_full_condensation: dict,
+        label: Hashable = None,
+        inputs: dict[Node, Flow] | None = None,
+        outputs: dict[Node, Flow] | None = None,
+        parent_node: Node | None = None,
+        conversion_factors: dict[Node, float] | None = None,
         custom_properties=None,
     ):
         msg = """

@@ -20,6 +20,8 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
+
 from oemof.network import Node
 from pyomo.core import BuildAction
 from pyomo.core.base.block import ScalarBlock
@@ -27,6 +29,8 @@ from pyomo.environ import Constraint
 from pyomo.environ import Set
 
 from oemof.solph._plumbing import SequenceDict
+from oemof.solph.buses._bus import Bus
+from oemof.solph.flows import Flow
 
 
 class OffsetConverter(Node):
@@ -135,13 +139,13 @@ class OffsetConverter(Node):
 
     def __init__(
         self,
-        inputs,
-        outputs,
-        parent_node=None,
-        label=None,
-        conversion_factors=None,
-        normed_offsets=None,
-        custom_properties=None,
+        inputs: dict[Node, Flow] | None,
+        outputs: dict[Node, Flow] | None,
+        parent_node: Node | None = None,
+        label: Hashable = None,
+        conversion_factors: dict[Node, float] | None = None,
+        normed_offsets: dict[Node, float] | None = None,
+        custom_properties: dict | None = None,
     ):
         if custom_properties is None:
             custom_properties = {}
@@ -242,7 +246,7 @@ class OffsetConverter(Node):
     def constraint_group(self):
         return OffsetConverterBlock
 
-    def plot_partload(self, bus, tstep):
+    def plot_partload(self, bus: Bus, tstep: int):
         """Create a matplotlib figure of the flow to nonconvex flow relation.
 
         Parameters
@@ -429,7 +433,7 @@ class OffsetConverterBlock(ScalarBlock):
 
 
 def slope_offset_from_nonconvex_input(
-    max_load, min_load, eta_at_max, eta_at_min
+    max_load: float, min_load: float, eta_at_max: float, eta_at_min: float
 ):
     r"""Calculate the slope and the offset with max and min given for input
 
@@ -506,7 +510,7 @@ def slope_offset_from_nonconvex_input(
 
 
 def slope_offset_from_nonconvex_output(
-    max_load, min_load, eta_at_max, eta_at_min
+    max_load: float, min_load: float, eta_at_max: float, eta_at_min: float
 ):
     r"""Calculate the slope and the offset with max and min given for output.
 

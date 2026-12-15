@@ -14,7 +14,11 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
+
 from oemof.network import Node
+
+from oemof.solph.flows import Flow
 
 
 class Source(Node):
@@ -61,7 +65,12 @@ class Source(Node):
     """
 
     def __init__(
-        self, label=None, *, outputs, parent_node=None, custom_properties=None
+        self,
+        label: Hashable = None,
+        *,
+        outputs: dict[Node, Flow],
+        parent_node: Node | None = None,
+        custom_properties: dict | None = None,
     ):
         if outputs is None:
             outputs = {}
