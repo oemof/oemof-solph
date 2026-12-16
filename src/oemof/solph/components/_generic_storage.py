@@ -1567,7 +1567,7 @@ class GenericInvestmentStorageBlock(ScalarBlock):
             if not m.TSAM_MODE:
                 lhs = block.storage_content[n, 0]
             else:
-                lhs = block.intra_storage_delta[n, 0, 0, 0]
+                lhs = block.inter_storage_content[n, 0]
             return lhs <= n.investment.existing[0] + block.invest[n, 0]
 
         self.init_content_limit = Constraint(
@@ -1580,7 +1580,7 @@ class GenericInvestmentStorageBlock(ScalarBlock):
             if not m.TSAM_MODE:
                 lhs = block.storage_content[n, 0]
             else:
-                lhs = block.intra_storage_delta[n, 0, 0, 0]
+                lhs = block.inter_storage_content[n, 0]
             return lhs == n.initial_storage_level * (
                 n.investment.existing[0] + block.invest[n, 0]
             )
@@ -1690,6 +1690,22 @@ class GenericInvestmentStorageBlock(ScalarBlock):
                 self.INVESTSTORAGES,
                 m.CLUSTERS,
                 rule=_inter_storage_balance_rule,
+            )
+
+            def _balanced_inter_storage_rule(block, n):
+                """
+                Storage content at the end of the last cluster ==
+                storage content at the start of the first cluster
+                if balanced.
+                """
+                return (
+                    block.inter_storage_content[n, m.CLUSTERS_OFFSET.at(-1)]
+                    == block.inter_storage_content[n, m.CLUSTERS_OFFSET.at(1)]
+                )
+
+            self.balanced_cstr = Constraint(
+                self.INVESTSTORAGES_BALANCED,
+                rule=_balanced_inter_storage_rule,
             )
         else:
 
