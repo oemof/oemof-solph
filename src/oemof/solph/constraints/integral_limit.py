@@ -86,7 +86,10 @@ def generic_integral_limit(
 
 
     With `F_I` being the set of flows considered for the integral limit and
-    `T` being the set of time steps.
+    `T` being the set of time steps. In TSAM mode, every time step of a
+    typical period is additionally weighted by the number of occurrences
+    of that typical period, so that the limit applies to the full time
+    horizon.
 
     The symbols used are defined as follows
     (with Variables (V) and Parameters (P)):
@@ -149,6 +152,7 @@ def generic_integral_limit(
             expr=sum(
                 om.flow[i, o, t]
                 * om.timeincrement[t]
+                * om.tsam_weighting[t]
                 * sequence(flows[i, o].custom_properties[keyword])[t]
                 for (i, o) in flows
                 for t in om.TIMESTEPS
