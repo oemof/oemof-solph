@@ -10,7 +10,11 @@ SPDX-FileCopyrightText: Syed Inayatullah
 SPDX-License-Identifier: MIT
 """
 
+import warnings
+
+import pandas as pd
 import pytest
+from oemof.tools.debugging import ExperimentalFeatureWarning
 
 from oemof import solph
 
@@ -247,3 +251,49 @@ def test_minimum_uptime_still_enforced():
     flow_result = [round(f, 10) for f in _run_flow_model(flow)]
 
     assert flow_result == 10 * [0]
+
+
+@pytest.mark.parametrize(
+    "nominal_capacity", [10, solph.Investment(ep_costs=0, maximum=10)]
+)
+def test_startup_costs_tsam_weighting(nominal_capacity):
+    # The typical periods are used in the order 1, 1, 1, 0. The unit starts
+    # in step 1 (weight 1) and in step 3 (weight 3), and shuts down in
+    # step 2 (weight 3).
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ExperimentalFeatureWarning)
+        energy_system = solph.EnergySystem(
+            timeindex=pd.date_range("2022-01-01", periods=4, freq="h"),
+            tsa_parameters={
+                "timesteps_per_period": 2,
+                "order": [1, 1, 1, 0],
+            },
+            infer_last_interval=True,
+        )
+    bus = solph.Bus(label="bus")
+    source = solph.components.Source(
+        label="source",
+        outputs={
+            bus: solph.Flow(
+                nominal_capacity=nominal_capacity,
+                minimum=0.1,
+                nonconvex=solph.NonConvex(
+                    startup_costs=100, shutdown_costs=100
+                ),
+            )
+        },
+    )
+    sink = solph.components.Sink(
+        label="sink",
+        inputs={bus: solph.Flow(nominal_capacity=1, fix=[0, 5, 0, 5])},
+    )
+    energy_system.add(bus, source, sink)
+    model = solph.Model(energy_system)
+    model.solve(solver="highs")
+
+    if isinstance(nominal_capacity, solph.Investment):
+        block = model.InvestNonConvexFlowBlock
+    else:
+        block = model.NonConvexFlowBlock
+    assert block.shutdown_costs() == pytest.approx(300)
+    assert block.startup_costs() == pytest.approx(400)

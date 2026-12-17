@@ -22,6 +22,10 @@ Documentation
 Bug fixes
 #########
 
+* Start-up costs of ``NonConvex`` flows are now weighted by the occurrence of
+  typical periods in TSAM mode, as shut-down, activity and inactivity costs
+  already were (#1376).
+
 Other changes
 #############
 
