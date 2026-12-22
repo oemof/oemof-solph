@@ -714,9 +714,7 @@ class Model(po.ConcreteModel):
         status = self.solver_return.Solver.Status
         tc = self.solver_return.Solver.Termination_condition
         optimal = (
-            status == SolverStatus.ok
-            and self.solver_return.solver.termination_condition
-            == TerminationCondition.optimal
+            status == SolverStatus.ok and tc == TerminationCondition.optimal
         )
 
         if optimal:
