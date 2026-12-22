@@ -19,18 +19,14 @@ import logging
 import warnings
 from dataclasses import dataclass
 from logging import getLogger
-from typing import Callable
-from typing import ClassVar
+from typing import Callable, ClassVar
 
 import pandas as pd
 from pyomo import environ as po
 from pyomo.contrib import appsi
-from pyomo.opt import SolverFactory
-from pyomo.opt import SolverStatus
-from pyomo.opt import TerminationCondition
+from pyomo.opt import SolverFactory, SolverStatus, TerminationCondition
 
-from oemof.solph import EnergySystem
-from oemof.solph import processing
+from oemof.solph import EnergySystem, processing
 from oemof.solph.buses._bus import BusBlock
 from oemof.solph.components._converter import ConverterBlock
 from oemof.solph.flows._invest_non_convex_flow_block import (
@@ -744,7 +740,7 @@ class Model(po.ConcreteModel):
                 objective = None
 
             return SolverResults(
-                optimal=status == "ok" and tc == optimal,
+                optimal=optimal,
                 status=str(status),
                 termination_condition=str(tc),
                 message=msg,
