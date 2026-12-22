@@ -522,10 +522,6 @@ class Model(po.ConcreteModel):
             E.g. {"mipgap": 0.01} results in "--mipgap 0.01".
         solver_options : str (optional)
             Name of the solver attribute that receives ``cmdline_options``.
-        allow_nonoptimal : bool (optional)
-            False: Pyomo raises `RuntimeError` if no optimal solution is found.
-            True: Returns the solvers return value for non-optimal solutions.
-            This is an option for experts.
 
 
         Returns
@@ -580,9 +576,8 @@ class Model(po.ConcreteModel):
         # set remaining solve_kwargs
         opt.config.set_value(solve_kwargs)
 
-        # appsi defaults to RuntimeError for nonoptimal solutions
-        if kwargs.get("allow_nonoptimal"):
-            opt.config.load_solution = False
+        # nonoptimal solutions are handled in solve function for consistency
+        opt.config.load_solution = False
 
         # set cmdline_options if dict is non-empty
         if cmdline_options:
@@ -591,8 +586,8 @@ class Model(po.ConcreteModel):
         # appsi interface auto-loads duals and rc (no suffixes necessary)
 
         self.solver_return = opt.solve(self)
-        tc = self.solver_return.termination_condition
 
+        tc = self.solver_return.termination_condition
         optimal = tc == appsi.base.TerminationCondition.optimal
 
         if optimal:
@@ -836,8 +831,9 @@ class Model(po.ConcreteModel):
             parameters such as ``{"method": 2}``.
         solver_io : string
             File format for communication between pyomo and selected solver (
-            "lp", "python", "nl", etc.). Only relevant if pyomos
-            `SolverFactory` is used. Defaults to "lp".
+            "lp", "python", "nl", etc.). Only relevant if `interface` is
+            `solverfactory` or `auto` with a solver that defaults to pyomos
+            `SolverFactory`. Defaults to "lp".
         solver_options : str
             Name of the solver attribute that receives ``cmdline_options`` (
             e.g. "cbc_options" for solver `cbc`).
@@ -863,17 +859,19 @@ class Model(po.ConcreteModel):
         if duals:
             self._receive_duals()
 
+        # TODO: simplify by setting the solve_function and interface in
+        # _get_solve_function directly as attribute (and rename function)
         solve_function = self._get_solve_function(
             solver=solver, interface=interface
         )
 
+        # TODO: simplify by separating solve-function and result extraction
         solver_info = solve_function(
             solver=solver,
             solve_kwargs=solve_kwargs,
             cmdline_options=cmdline_options,
             solver_io=solver_io,
             solver_options=solver_options,
-            allow_nonoptimal=allow_nonoptimal,
         )
 
         # The solver_results attribute is deprecated and will be removed in
