@@ -22,6 +22,18 @@ Documentation
 Bug fixes
 #########
 
+* In TSAM mode, the content of a `GenericStorage` at the very end of the time
+  horizon was not limited by the capacity, `max_storage_level` or
+  `min_storage_level`. With `balanced=False`, a storage could be charged above
+  its capacity or discharged below its minimum level in the last time step.
+  Both limits now also apply there. A level given as a time series is applied
+  there if it has exactly one value more than there are time steps after
+  expanding the typical periods. With another length, it does not limit the
+  final content. For investment storages, `balanced=True` still has no effect
+  in TSAM mode. If such a storage has only one capacity period and equal
+  limits at the beginning and at the end, its final content is still not
+  limited. The new limits can change the results of existing models.
+
 Other changes
 #############
 
@@ -31,6 +43,7 @@ Contributors
 * Patrik Schönfeldt
 * Geert Petrin
 * maoji-y
+* vkascheev
 
 Acknowledgements
 ################
