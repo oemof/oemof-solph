@@ -22,6 +22,14 @@ Documentation
 Bug fixes
 #########
 
+* In TSAM mode, an investment `GenericStorage` ignored `balanced=True`, so its
+  initial content could be used up without being recharged. A positive
+  `initial_storage_level` was applied to the wrong variable and forced the
+  total capacity to zero (or made the model infeasible if there was existing
+  capacity). Both parameters now act on the content at the beginning and the
+  end of the time horizon, as they do for a storage with fixed capacity. This
+  can change the results of existing models.
+
 Other changes
 #############
 
@@ -31,6 +39,7 @@ Contributors
 * Patrik Schönfeldt
 * Geert Petrin
 * maoji-y
+* vkascheev
 
 Acknowledgements
 ################
