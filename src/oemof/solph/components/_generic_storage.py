@@ -22,7 +22,6 @@ SPDX-License-Identifier: MIT
 
 """
 
-import math
 import numbers
 from warnings import warn
 
@@ -99,6 +98,8 @@ class GenericStorage(Node):
         nominal storage capacity or the capacity that has been invested into
         (between 0 and 1).
         To set different values in every time step use a sequence.
+        In TSAM mode, the sequence needs a value for every time step (or
+        segment) of all original periods, not only of the typical periods.
     max_storage_level : numeric (iterable or scalar), :math:`c_{max}(t)`
         see: min_storage_level
     constant_soc_until : float
@@ -502,6 +503,28 @@ class GenericStorage(Node):
             return GenericStorageBlock
 
 
+def _tsam_retention(m, storages):
+    """
+    Share of the content at the beginning of a typical period that is left
+    at the time points of this period, considering the `loss_rate` and the
+    duration of every time step.
+
+    Returns a dict with a list of `timesteps + 1` values (starting with 1) for
+    every storage n, capacity period p, and typical period k.
+    """
+    retention = {}
+    for n in storages:
+        for p, k in m.TYPICAL_CLUSTERS:
+            values = [1]
+            for g in range(m.es.tsa_parameters[p]["timesteps"]):
+                t = m.get_timestep_from_tsam_timestep(p, k, g)
+                values.append(
+                    values[-1] * (1 - n.loss_rate[t]) ** m.timeincrement[t]
+                )
+            retention[n, p, k] = values
+    return retention
+
+
 class GenericStorageBlock(ScalarBlock):
     r"""Storage without an :class:`.Investment` object.
 
@@ -709,16 +732,17 @@ class GenericStorageBlock(ScalarBlock):
                     self.inter_storage_content[n, 0].fix()
         #  ************* Constraints ***************************
 
+        if m.TSAM_MODE:
+            retention = _tsam_retention(m, self.STORAGES)
+
         def _storage_inter_minimum_level_rule(block):
             # See FINE implementation at
             # https://github.com/FZJ-IEK3-VSA/FINE/blob/
             # 57ec32561fb95e746c505760bd0d61c97d2fd2fb/FINE/storage.py#L1329
             for n in self.STORAGES:
-                for p, i, g in m.TIMEINDEX_CLUSTER:
-                    t = m.get_timestep_from_tsam_timestep(p, i, g)
+                for t, (p, i, g) in enumerate(m.TIMEINDEX_CLUSTER):
                     lhs = n.nominal_storage_capacity * n.min_storage_level[t]
                     k = m.es.tsa_parameters[p]["order"][i]
-                    tk = m.get_timestep_from_tsam_timestep(p, k, g)
                     inter_i = (
                         sum(
                             len(m.es.tsa_parameters[ip]["order"])
@@ -728,7 +752,7 @@ class GenericStorageBlock(ScalarBlock):
                     )
                     rhs = (
                         self.inter_storage_content[n, inter_i]
-                        * (1 - n.loss_rate[t]) ** (g * m.timeincrement[tk])
+                        * retention[n, p, k][g]
                         + self.intra_storage_delta[n, p, k, g]
                     )
                     self.storage_inter_minimum_level.add(
@@ -746,10 +770,8 @@ class GenericStorageBlock(ScalarBlock):
 
         def _storage_inter_maximum_level_rule(block):
             for n in self.STORAGES:
-                for p, i, g in m.TIMEINDEX_CLUSTER:
-                    t = m.get_timestep_from_tsam_timestep(p, i, g)
+                for t, (p, i, g) in enumerate(m.TIMEINDEX_CLUSTER):
                     k = m.es.tsa_parameters[p]["order"][i]
-                    tk = m.get_timestep_from_tsam_timestep(p, k, g)
                     inter_i = (
                         sum(
                             len(m.es.tsa_parameters[ip]["order"])
@@ -759,7 +781,7 @@ class GenericStorageBlock(ScalarBlock):
                     )
                     lhs = (
                         self.inter_storage_content[n, inter_i]
-                        * (1 - n.loss_rate[t]) ** (g * m.timeincrement[tk])
+                        * retention[n, p, k][g]
                         + self.intra_storage_delta[n, p, k, g]
                     )
                     rhs = n.nominal_storage_capacity * n.max_storage_level[t]
@@ -861,21 +883,9 @@ class GenericStorageBlock(ScalarBlock):
 
             k = m.es.tsa_parameters[p]["order"][ii]
 
-            # Calculate inter losses over whole typical period
-            t0 = m.get_timestep_from_tsam_timestep(p, k, 0)
-            losses = math.prod(
-                (
-                    (1 - n.loss_rate[t0 + s])
-                    ** m.es.tsa_parameters[p]["segments"][(k, s)]
-                    if "segments" in m.es.tsa_parameters[p]
-                    else 1 - n.loss_rate[t0 + s]
-                )
-                for s in range(m.es.tsa_parameters[p]["timesteps"])
-            )
-
             expr = 0
             expr += block.inter_storage_content[n, i + 1]
-            expr += -block.inter_storage_content[n, i] * losses
+            expr += -block.inter_storage_content[n, i] * retention[n, p, k][-1]
             expr += -self.intra_storage_delta[
                 n, p, k, m.es.tsa_parameters[p]["timesteps"]
             ]
@@ -1658,6 +1668,7 @@ class GenericInvestmentStorageBlock(ScalarBlock):
             )
 
         if m.TSAM_MODE:
+            retention = _tsam_retention(m, self.INVESTSTORAGES)
 
             def _inter_storage_balance_rule(block, n, i):
                 """
@@ -1673,14 +1684,11 @@ class GenericInvestmentStorageBlock(ScalarBlock):
                         break
 
                 k = m.es.tsa_parameters[p]["order"][ii]
-                t = m.get_timestep_from_tsam_timestep(
-                    p, k, m.es.tsa_parameters[p]["timesteps"] - 1
-                )
                 expr = 0
                 expr += block.inter_storage_content[n, i + 1]
-                expr += -block.inter_storage_content[n, i] * (
-                    1 - n.loss_rate[t]
-                ) ** (m.timeincrement[t] * m.es.tsa_parameters[p]["timesteps"])
+                expr += (
+                    -block.inter_storage_content[n, i] * retention[n, p, k][-1]
+                )
                 expr += -self.intra_storage_delta[
                     n, p, k, m.es.tsa_parameters[p]["timesteps"]
                 ]
@@ -1845,13 +1853,12 @@ class GenericInvestmentStorageBlock(ScalarBlock):
                 rule=_min_storage_content_invest_rule,
             )
         else:
+            retention = _tsam_retention(m, self.INVESTSTORAGES)
 
             def _storage_inter_maximum_level_rule(block):
                 for n in self.INVESTSTORAGES:
-                    for p, i, g in m.TIMEINDEX_CLUSTER:
-                        t = m.get_timestep_from_tsam_timestep(p, i, g)
+                    for t, (p, i, g) in enumerate(m.TIMEINDEX_CLUSTER):
                         k = m.es.tsa_parameters[p]["order"][i]
-                        tk = m.get_timestep_from_tsam_timestep(p, k, g)
                         inter_i = (
                             sum(
                                 len(m.es.tsa_parameters[ip]["order"])
@@ -1861,7 +1868,7 @@ class GenericInvestmentStorageBlock(ScalarBlock):
                         )
                         lhs = (
                             self.inter_storage_content[n, inter_i]
-                            * (1 - n.loss_rate[t]) ** (g * m.timeincrement[tk])
+                            * retention[n, p, k][g]
                             + self.intra_storage_delta[n, p, k, g]
                         )
                         rhs = (
@@ -1885,14 +1892,12 @@ class GenericInvestmentStorageBlock(ScalarBlock):
                 # https://github.com/FZJ-IEK3-VSA/FINE/blob/
                 # 57ec32561fb95e746c505760bd0d61c97d2fd2fb/FINE/storage.py#L1329
                 for n in self.INVESTSTORAGES:
-                    for p, i, g in m.TIMEINDEX_CLUSTER:
-                        t = m.get_timestep_from_tsam_timestep(p, i, g)
+                    for t, (p, i, g) in enumerate(m.TIMEINDEX_CLUSTER):
                         lhs = (
                             self.storage_capacity[n, p]
                             * n.min_storage_level[t]
                         )
                         k = m.es.tsa_parameters[p]["order"][i]
-                        tk = m.get_timestep_from_tsam_timestep(p, k, g)
                         inter_i = (
                             sum(
                                 len(m.es.tsa_parameters[ip]["order"])
@@ -1902,7 +1907,7 @@ class GenericInvestmentStorageBlock(ScalarBlock):
                         )
                         rhs = (
                             self.inter_storage_content[n, inter_i]
-                            * (1 - n.loss_rate[t]) ** (g * m.timeincrement[tk])
+                            * retention[n, p, k][g]
                             + self.intra_storage_delta[n, p, k, g]
                         )
                         self.storage_inter_minimum_level.add(

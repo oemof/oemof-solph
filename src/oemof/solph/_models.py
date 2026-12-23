@@ -694,9 +694,13 @@ class Model(po.ConcreteModel):
         return self
 
     def get_timestep_from_tsam_timestep(self, p, ik, g):
-        """Return original timestep from cluster-based timestep"""
+        """Return the time step of the model for step g of typical period ik
+
+        The model only has the time steps of the typical periods. To count the
+        steps of all original periods, enumerate `TIMEINDEX_CLUSTER`.
+        """
         t = (
-            p * len(self.TIMESTEPS_IN_PERIOD[p])
+            self.TIMESTEPS_IN_PERIOD[p][0]
             + ik * self.es.tsa_parameters[p]["timesteps"]
             + g
         )
