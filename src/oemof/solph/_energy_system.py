@@ -200,6 +200,10 @@ class EnergySystem(es.EnergySystem):
             # Otherwise, default timesteps_per_period is used.
             for params in tsa_parameters:
                 if "segments" in params:
+                    # The time steps are created in the order of the keys.
+                    params["segments"] = dict(
+                        sorted(params["segments"].items())
+                    )
                     params["timesteps"] = int(
                         len(params["segments"]) / len(params["occurrences"])
                     )

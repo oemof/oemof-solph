@@ -22,7 +22,6 @@ SPDX-License-Identifier: MIT
 
 """
 
-import math
 import numbers
 from warnings import warn
 
@@ -884,21 +883,9 @@ class GenericStorageBlock(ScalarBlock):
 
             k = m.es.tsa_parameters[p]["order"][ii]
 
-            # Calculate inter losses over whole typical period
-            t0 = m.get_timestep_from_tsam_timestep(p, k, 0)
-            losses = math.prod(
-                (
-                    (1 - n.loss_rate[t0 + s])
-                    ** m.es.tsa_parameters[p]["segments"][(k, s)]
-                    if "segments" in m.es.tsa_parameters[p]
-                    else 1 - n.loss_rate[t0 + s]
-                )
-                for s in range(m.es.tsa_parameters[p]["timesteps"])
-            )
-
             expr = 0
             expr += block.inter_storage_content[n, i + 1]
-            expr += -block.inter_storage_content[n, i] * losses
+            expr += -block.inter_storage_content[n, i] * retention[n, p, k][-1]
             expr += -self.intra_storage_delta[
                 n, p, k, m.es.tsa_parameters[p]["timesteps"]
             ]
@@ -1681,6 +1668,7 @@ class GenericInvestmentStorageBlock(ScalarBlock):
             )
 
         if m.TSAM_MODE:
+            retention = _tsam_retention(m, self.INVESTSTORAGES)
 
             def _inter_storage_balance_rule(block, n, i):
                 """
@@ -1696,14 +1684,11 @@ class GenericInvestmentStorageBlock(ScalarBlock):
                         break
 
                 k = m.es.tsa_parameters[p]["order"][ii]
-                t = m.get_timestep_from_tsam_timestep(
-                    p, k, m.es.tsa_parameters[p]["timesteps"] - 1
-                )
                 expr = 0
                 expr += block.inter_storage_content[n, i + 1]
-                expr += -block.inter_storage_content[n, i] * (
-                    1 - n.loss_rate[t]
-                ) ** (m.timeincrement[t] * m.es.tsa_parameters[p]["timesteps"])
+                expr += (
+                    -block.inter_storage_content[n, i] * retention[n, p, k][-1]
+                )
                 expr += -self.intra_storage_delta[
                     n, p, k, m.es.tsa_parameters[p]["timesteps"]
                 ]

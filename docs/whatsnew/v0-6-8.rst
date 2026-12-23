@@ -36,6 +36,13 @@ Bug fixes
 * In TSAM mode, the `storage_content` in the results used wrong values of a
   `loss_rate` time series if typical periods were repeated or reordered, or if
   there were three or more capacity periods.
+* In TSAM mode, the balance of a `GenericStorage` between the typical periods
+  now considers the `loss_rate` and the duration of every time step. Before,
+  storages with an `Investment` used the last time step for the whole typical
+  period. Without segments, storages with fixed capacity and the
+  `storage_content` in the results counted every time step as one hour.
+* The result of the TSAM mode no longer depends on the order of the keys in
+  `segments`.
 * The corrections for the TSAM mode can change the results of existing models.
 
 Other changes
