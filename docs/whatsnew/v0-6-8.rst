@@ -22,6 +22,10 @@ Documentation
 Bug fixes
 #########
 
+* Apply TSAM occurrence weighting in `generic_integral_limit` and
+  `emission_limit`, so that the limit covers the full time horizon
+  instead of each typical period only once.
+
 Other changes
 #############
 
@@ -31,6 +35,7 @@ Contributors
 * Patrik Schönfeldt
 * Geert Petrin
 * maoji-y
+* Andrew Morrissey
 
 Acknowledgements
 ################
