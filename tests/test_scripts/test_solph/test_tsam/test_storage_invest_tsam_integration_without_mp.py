@@ -104,6 +104,7 @@ storage = solph.components.GenericStorage(
     inputs={bel: solph.Flow()},
     outputs={bel: solph.Flow()},
     nominal_capacity=solph.Investment(ep_costs=epc),
+    balanced=False,
     loss_rate=0.01,
     inflow_conversion_factor=0.9,
     outflow_conversion_factor=0.8,
@@ -149,8 +150,8 @@ first_input = (
     + (100 * 1 / 0.8) / (1 - 0.01) ** 4
     + (50 * 1 / 0.8) / (1 - 0.01) ** 5
 )
-# In this example SOC can e zero, as last SOC does not have to be equal
-# to first SOC in investment mode (maybe this should be changed?)
+# In this example SOC can be zero, as the storage is not balanced, so the
+# last SOC does not have to be equal to the first SOC.
 init_soc = 0
 
 

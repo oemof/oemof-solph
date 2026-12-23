@@ -22,6 +22,12 @@ Documentation
 Bug fixes
 #########
 
+* In TSAM mode, `GenericStorage` with an `Investment` now respects
+  `balanced=True` and applies `initial_storage_level` to the storage
+  content at the start of the first period. Before, the storage could end
+  emptier than it started, and an initial storage level forced the
+  investment to zero.
+
 Other changes
 #############
 
@@ -31,6 +37,7 @@ Contributors
 * Patrik Schönfeldt
 * Geert Petrin
 * maoji-y
+* Andrew Morrissey
 
 Acknowledgements
 ################

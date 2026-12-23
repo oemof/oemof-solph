@@ -5,7 +5,9 @@
 # -*- coding: utf-8 -*-
 
 import numpy as np
+import pandas as pd
 import pytest
+from oemof.tools.debugging import ExperimentalFeatureWarning
 
 from oemof import solph
 
@@ -442,3 +444,89 @@ def test_invest_min_storage_level_only_at_last_timepoint():
 
     assert storage in block.MIN_INVESTSTORAGES
     assert (storage, 4) in block.min_storage_content
+
+
+def _tsam_energy_system():
+    with pytest.warns(ExperimentalFeatureWarning, match="tsa_parameters"):
+        es = solph.EnergySystem(
+            timeindex=pd.date_range("2022-01-01", periods=4, freq="h"),
+            tsa_parameters={
+                "timesteps_per_period": 2,
+                "order": [0, 1, 0, 1],
+            },
+            infer_last_interval=True,
+        )
+    bus = solph.Bus(label="electricity")
+    es.add(bus)
+    return es, bus
+
+
+def test_invest_storage_tsam_balanced():
+    """A balanced storage must not end the horizon emptier than it starts.
+
+    Without the constraint, the storage could start full and supply the
+    demand with energy it never had to buy.
+    """
+    es, bus = _tsam_energy_system()
+    grid = solph.components.Source(
+        label="grid", outputs={bus: solph.Flow(variable_costs=100)}
+    )
+    demand = solph.components.Sink(
+        label="demand", inputs={bus: solph.Flow(fix=5, nominal_capacity=1)}
+    )
+    storage = solph.components.GenericStorage(
+        label="storage",
+        inputs={bus: solph.Flow()},
+        outputs={bus: solph.Flow()},
+        nominal_capacity=solph.Investment(ep_costs=1),
+        balanced=True,
+    )
+    es.add(grid, demand, storage)
+    model = solph.Model(es)
+    model.solve()
+
+    block = model.GenericInvestmentStorageBlock
+    assert block.inter_storage_content[
+        storage, model.CLUSTERS_OFFSET.at(-1)
+    ].value == pytest.approx(
+        block.inter_storage_content[storage, model.CLUSTERS_OFFSET.at(1)].value
+    )
+    grid_energy = sum(
+        model.flow[grid, bus, t].value * model.tsam_weighting[t]
+        for t in model.TIMESTEPS
+    )
+    # 8 hours with a demand of 5 can only be supplied by the grid.
+    assert grid_energy == pytest.approx(40)
+    assert block.invest[storage, 0].value == pytest.approx(0)
+
+
+def test_invest_storage_tsam_initial_storage_level():
+    """The initial storage level applies to the invested capacity."""
+    es, bus = _tsam_energy_system()
+    pv = solph.components.Source(
+        label="pv",
+        outputs={bus: solph.Flow(fix=[10, 0, 10, 0], nominal_capacity=1)},
+    )
+    grid = solph.components.Source(
+        label="grid", outputs={bus: solph.Flow(variable_costs=100)}
+    )
+    demand = solph.components.Sink(
+        label="demand", inputs={bus: solph.Flow(fix=5, nominal_capacity=1)}
+    )
+    excess = solph.components.Sink(label="excess", inputs={bus: solph.Flow()})
+    storage = solph.components.GenericStorage(
+        label="storage",
+        inputs={bus: solph.Flow()},
+        outputs={bus: solph.Flow()},
+        nominal_capacity=solph.Investment(ep_costs=1),
+        initial_storage_level=0.5,
+    )
+    es.add(pv, grid, demand, excess, storage)
+    model = solph.Model(es)
+    model.solve()
+
+    block = model.GenericInvestmentStorageBlock
+    # The storage starts half full and has to take 5 units of PV surplus
+    # during the day to cover the night, so it needs a capacity of 10.
+    assert block.invest[storage, 0].value == pytest.approx(10)
+    assert block.inter_storage_content[storage, 0].value == pytest.approx(5)
