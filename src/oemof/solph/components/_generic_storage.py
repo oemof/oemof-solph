@@ -38,6 +38,7 @@ from pyomo.environ import Var
 
 from oemof.solph._helpers import check_node_object_for_missing_attribute
 from oemof.solph._options import Investment
+from oemof.solph._plumbing import _FakeSequence
 from oemof.solph._plumbing import sequence
 from oemof.solph._plumbing import valid_sequence
 from oemof.solph.flows import Flow
@@ -776,6 +777,10 @@ class GenericStorageBlock(ScalarBlock):
                 rule=_storage_inter_maximum_level_rule
             )
 
+            _add_final_level_constraints(
+                self, self.STORAGES, lambda n: n.nominal_storage_capacity
+            )
+
         def _storage_losses_rule(block, n, t):
             expr = block.storage_content[n, t] * (
                 1 - (1 - n.loss_rate[t]) ** m.timeincrement[t]
@@ -1008,6 +1013,73 @@ class GenericStorageBlock(ScalarBlock):
         self.costs = Expression(expr=storage_costs)
 
         return self.costs
+
+
+def _add_final_level_constraints(block, storages, capacity):
+    """
+    Limit the storage content at the end of the time horizon in TSAM mode.
+
+    The other level constraints in TSAM mode cover the beginning of every time
+    step. A level that is given as a time series is only applied if it has
+    exactly one value more than there are time steps after expanding the
+    typical periods according to `order`. The last value is the final level.
+    For any other length, there is no final limit.
+
+    The constraint is left out for a balanced storage if there is one capacity
+    period and the limit is the same at the beginning of the time horizon. The
+    balance equation then covers it. This equation does not exist for
+    investment storages, so their final content is not limited in this case.
+
+    Parameters
+    ----------
+    block : GenericStorageBlock or GenericInvestmentStorageBlock
+    storages : Set
+    capacity : callable
+        Returns the capacity of a storage at the end of the time horizon.
+    """
+    m = block.parent_block()
+    i_end = m.CLUSTERS_OFFSET.at(-1)
+    expanded_steps = sum(
+        len(parameters["order"]) * parameters["timesteps"]
+        for parameters in m.es.tsa_parameters
+    )
+
+    def _needs_constraint(n, level):
+        if (
+            not isinstance(level, _FakeSequence)
+            and len(level) != expanded_steps + 1
+        ):
+            return False
+        # The capacity can be different in every capacity period.
+        return not (
+            n.balanced is True
+            and len(m.CAPACITY_PERIODS) == 1
+            and level[-1] == level[0]
+        )
+
+    def _final_minimum_level_rule(block, n):
+        if not _needs_constraint(n, n.min_storage_level):
+            return Constraint.Skip
+        return (
+            block.inter_storage_content[n, i_end]
+            >= capacity(n) * n.min_storage_level[-1]
+        )
+
+    block.storage_final_minimum_level = Constraint(
+        storages, rule=_final_minimum_level_rule
+    )
+
+    def _final_maximum_level_rule(block, n):
+        if not _needs_constraint(n, n.max_storage_level):
+            return Constraint.Skip
+        return (
+            block.inter_storage_content[n, i_end]
+            <= capacity(n) * n.max_storage_level[-1]
+        )
+
+    block.storage_final_maximum_level = Constraint(
+        storages, rule=_final_maximum_level_rule
+    )
 
 
 class GenericInvestmentStorageBlock(ScalarBlock):
@@ -1915,6 +1987,13 @@ class GenericInvestmentStorageBlock(ScalarBlock):
 
             self.storage_inter_minimum_level_build = BuildAction(
                 rule=_storage_inter_minimum_level_rule
+            )
+
+            last_p = m.CAPACITY_PERIODS.at(-1)
+            _add_final_level_constraints(
+                self,
+                self.INVESTSTORAGES,
+                lambda n: self.storage_capacity[n, last_p],
             )
 
     def _objective_expression(self):
