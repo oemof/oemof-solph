@@ -39,6 +39,9 @@ def shared_limit(
     quantity : pyomo.core.base.var.IndexedVar
         Shared Pyomo variable for all components of a type.
         (:math:`v_i(t)`)
+        If it is defined for time points (e.g. the storage content),
+        the limit is applied to all time points, including the last one.
+        Otherwise, it is applied to all time steps.
     components : list of components
         list of components of the same type
     weights : list of numeric values
@@ -90,16 +93,23 @@ def shared_limit(
     ... )
     """
 
-    setattr(model, limit_name, po.Var(model.TIMESTEPS))
+    # The last index of the quantity is the time. Storage contents are defined
+    # for time points, so there is one more value than there are time steps.
+    if tuple(quantity.index_set().subsets())[-1] is model.TIMEPOINTS:
+        time_set = model.TIMEPOINTS
+    else:
+        time_set = model.TIMESTEPS
 
-    for t in model.TIMESTEPS:
+    setattr(model, limit_name, po.Var(time_set))
+
+    for t in time_set:
         getattr(model, limit_name)[t].setlb(lower_limit)
         getattr(model, limit_name)[t].setub(upper_limit)
 
     weighted_sum_constraint = limit_name + "_constraint"
 
     def _weighted_sum_rule(m):
-        for ts in m.TIMESTEPS:
+        for ts in time_set:
             lhs = sum(quantity[c, ts] * w for c, w in zip(components, weights))
             rhs = getattr(model, limit_name)[ts]
             expr = lhs == rhs
@@ -108,7 +118,7 @@ def shared_limit(
     setattr(
         model,
         weighted_sum_constraint,
-        po.Constraint(model.TIMESTEPS, noruleinit=True),
+        po.Constraint(time_set, noruleinit=True),
     )
     setattr(
         model,
