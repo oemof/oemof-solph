@@ -22,6 +22,9 @@ Documentation
 Bug fixes
 #########
 
+* The constraint ``shared_limit``
+  now also limits the storage content at the last time point.
+
 Other changes
 #############
 
@@ -31,6 +34,7 @@ Contributors
 * Patrik Schönfeldt
 * Geert Petrin
 * maoji-y
+* Asadullah Maliyawala
 
 Acknowledgements
 ################
