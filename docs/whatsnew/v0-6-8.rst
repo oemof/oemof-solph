@@ -22,6 +22,9 @@ Documentation
 Bug fixes
 #########
 
+* The investment costs in the ``Results`` now contain the ``offset`` only if the
+  investment is made, and they are given for every capacity period.
+
 Other changes
 #############
 
@@ -31,6 +34,7 @@ Contributors
 * Patrik Schönfeldt
 * Geert Petrin
 * maoji-y
+* Asadullah Maliyawala
 
 Acknowledgements
 ################
