@@ -224,6 +224,22 @@ class Results:
         except KeyError:  # no investments
             return pd.DataFrame()
 
+        # only defined if there are nonconvex investments
+        invest_status = self.get("invest_status")
+
+        def _investment_costs(col, investment):
+            """Costs per capacity period, as in the objective function"""
+            costs = []
+            for p, invest_size in invest_values[col].items():
+                period_costs = investment.ep_costs[p] * invest_size
+                if investment.nonconvex:
+                    # The offset is only paid if the investment is made.
+                    period_costs += (
+                        investment.offset[p] * invest_status[col][p]
+                    )
+                costs.append(period_costs)
+            return costs
+
         # Initialize an empty dictionary to collect results
         capex_data = {}
 
@@ -241,16 +257,10 @@ class Results:
                         pass
                     else:
                         if col[0] == i and col[1] == o:
-                            invest_size = invest_values[col][0]
-
-                            investment_costs = (
-                                self._model.flows[i, o].investment.ep_costs[0]
-                                * invest_size
-                                + self._model.flows[i, o].investment.offset[0]
-                            )
-
                             # Save values to dictionary
-                            capex_data[col] = investment_costs
+                            capex_data[col] = _investment_costs(
+                                col, self._model.flows[i, o].investment
+                            )
 
             else:
                 pass
@@ -266,19 +276,14 @@ class Results:
                 for col in invest_values.columns:
                     if isinstance(col, oemof.solph.components.GenericStorage):
                         if col == node:
-                            invest_size = invest_values[col][0]
-
-                            investment_costs = (
-                                node.investment.ep_costs[0] * invest_size
-                                + node.investment.offset[0]
-                            )
-
                             # Save values to dictionary
-                            capex_data[col] = investment_costs
+                            capex_data[col] = _investment_costs(
+                                col, node.investment
+                            )
                     else:
                         pass
 
-        df_capex = pd.DataFrame([capex_data])
+        df_capex = pd.DataFrame(capex_data, index=invest_values.index)
 
         return df_capex
 
