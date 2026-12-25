@@ -510,22 +510,22 @@ class Model(po.ConcreteModel):
 
         Parameters
         ----------
-        solver : type (optional)
-            APPSI solver class (a subclass of
-            ``pyomo.contrib.appsi.base.Solver``) to instantiate. Defaults to
-            ``pyomo.contrib.appsi.solvers.Cbc``.
+        solver : str
+            Solver name. Defaults to "cbc" (not a recommendation).
         solve_kwargs : dict (optional)
             Keyword arguments forwarded to the ``appsi`` interface. Controls
             the behavior of pyomos solver interface. See
             ``pyomo.contrib.appsi.base.SolverConfig`` for a list of accepted
             key-value pairs. Additional keywords are supported for backward
-            compatibility.
+            compatibility with pyomos `SolverFactory`.
         cmdline_options : dict (optional)
             Keyword arguments forwarded to the solvers command-line interface
             (solver specific). Controls the behavior of the selected solver.
             E.g. {"mipgap": 0.01} results in "--mipgap 0.01".
         solver_options : str (optional)
-            Name of the solver attribute that receives ``cmdline_options``.
+            Name of the solver classes attribute that receives
+            ``cmdline_options`` (i.e. ``cbc_options`` for solver ``cbc``s
+            ``cbc.cbc_options``).
 
 
         Returns
@@ -562,32 +562,26 @@ class Model(po.ConcreteModel):
             )
         opt = solver_class()
 
-        # Set APPSI config attribute if legacy kwargs is defined
-        legacy_kwargs = list(solve_kwargs.keys() & KWARG_TO_CONFIG.keys())
-        for lkwarg in legacy_kwargs:
-            nkwarg = KWARG_TO_CONFIG[lkwarg]
-            msg = (
-                f"Keyword argument '{lkwarg}' was set in ``Model.solve``s "
-                f"``solve_kwargs`` but is deprecated for the APPSI "
-                f"interface. The APPSI interface uses '{nkwarg}' instead."
-            )
-            warnings.warn(msg, DeprecationWarning)
-            setattr(opt.config, nkwarg, solve_kwargs[lkwarg])
-        # remove legacy kwargs from solve_kwargs
-        for lkwarg in legacy_kwargs:
-            del solve_kwargs[lkwarg]
+        for k, v in solve_kwargs.items():
+            if k in KWARG_TO_CONFIG:
+                msg = (
+                    f"Keyword argument '{k}' was set in ``Model.solve``s "
+                    f"``solve_kwargs`` but is deprecated for the APPSI "
+                    f"interface. The APPSI interface uses "
+                    f"'{KWARG_TO_CONFIG[k]}' instead."
+                )
+                warnings.warn(msg, DeprecationWarning)
+            else:
+                setattr(opt.config, k, v)
 
-        # set remaining solve_kwargs
-        opt.config.set_value(solve_kwargs)
-
-        # nonoptimal solutions are handled in solve function for consistency
+        # for consistency nonoptimal solutions are handled in solve function
         opt.config.load_solution = False
 
         # set cmdline_options if dict is non-empty
         if cmdline_options:
             setattr(opt, solver_options, cmdline_options)
 
-        # appsi interface auto-loads duals and rc (no suffixes necessary)
+        # appsi interface auto-loads duals and rc, no suffixes necessary
 
         self.solver_return = opt.solve(self)
 
