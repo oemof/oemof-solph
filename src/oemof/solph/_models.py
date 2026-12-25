@@ -19,7 +19,7 @@ import logging
 import warnings
 from dataclasses import dataclass
 from logging import getLogger
-from typing import Callable, ClassVar
+from typing import ClassVar, Literal
 
 import pandas as pd
 from pyomo import environ as po
@@ -116,6 +116,8 @@ class Model(po.ConcreteModel):
         Store the dual variables of the model if pyomo suffix is set to IMPORT
     rc : `pyomo.core.base.suffix.Suffix` or None
         Store the reduced costs of the model if pyomo suffix is set to IMPORT
+    interface : Literal["auto", "appsi", "solverfactory"]
+        Pyomo interface to communicate with the solver
 
 
     **The following basic sets are created**:
@@ -224,6 +226,8 @@ class Model(po.ConcreteModel):
             self._construct()
         self._solver_results = None
         self.solver_return = None
+        self._solve_function = None
+        self.interface = None
 
     @property
     def solver_results(self):
@@ -747,51 +751,66 @@ class Model(po.ConcreteModel):
         else:
             return self.solver_return
 
-    def _get_solve_function(self, solver: str, interface: str) -> Callable:
-        """Function to return the correct solve function (`_solve_factory`,
-        `_solve_appsi`) based on solver and interface selection of the user in
-        the `solve` function.
+    def _set_solve_function(
+        self, solver: str, interface: Literal["auto", "appsi", "solverfactory"]
+    ) -> None:
         """
-        if interface not in ["auto", "appsi", "solverfactory"]:
-            msg = (
-                f"Solver interface '{interface}' is not supported. "
-                f"Please use 'auto', 'appsi' or 'solverfactory'."
-            )
-            raise ValueError(msg)
+        Function to set the correct solve function (`_solve_factory` or
+        `_solve_appsi`) as instance attribute based on solver and interface
+        selection.
 
+        Parameters
+        ----------
+        solver : str
+            The name of the solver.
+        interface : str
+            The name of the interface. Can be one of "auto", "appsi" or
+            "solverfactory".
+        """
         if interface == "auto":
             if solver in self._APPSI_SOLVERS:
-                interface = "appsi"
+                self.interface = "appsi"
                 msg = (
                     f"Solver interface 'appsi' selected by default for "
                     f"solver '{solver}'."
                 )
             else:
-                interface = "solverfactory"
+                self.interface = "solverfactory"
                 msg = (
                     "Solver interface 'appsi' is not supported for solver "
-                    f"'{solver}'. Using pyomos 'SolverFactory' as fallback "
-                    "(slower for repeated solves)."
+                    f"'{solver}'. Using pyomos 'SolverFactory' as fallback."
                 )
             logging.info(msg)
 
-        if interface == "appsi":
+        elif interface == "appsi":
             if solver not in self._APPSI_SOLVERS:
                 msg = (
-                    f"Solver '{solver}' is not supported by 'appsi' interface,"
-                    f" which is set explicitly. A generic implementation is"
-                    f" tested. If this fails, set the interface to 'auto' or"
-                    f" 'solverfactory', or use a different solver."
+                    f"Solver '{solver}' is not officially supported by 'appsi'"
+                    f" interface. A generic implementation is tested. If this"
+                    f" fails, set the interface to 'auto'/'solverfactory', or"
+                    f" use a different solver."
                 )
                 warnings.warn(msg, UserWarning)
-            return self._solve_appsi
+            self.interface = "appsi"
+        elif interface == "solverfactory":
+            # simplifies depreciation of solver factory later on this way
+            self.interface = "solverfactory"
         else:
-            return self._solve_factory
+            msg = (
+                f"Solver interface '{interface}' is not supported. "
+                f"Please use one of 'appsi', 'solverfactory' or 'auto'."
+            )
+            raise ValueError(msg)
+
+        if self.interface == "appsi":
+            self._solve_function = self._solve_appsi
+        else:
+            self._solve_function = self._solve_factory
 
     def solve(
         self,
         solver: str = "cbc",
-        interface: str = "auto",
+        interface: Literal["auto", "appsi", "solverfactory"] = "auto",
         allow_nonoptimal: bool = False,
         duals: bool = False,
         solve_kwargs: None | dict = None,
@@ -806,7 +825,7 @@ class Model(po.ConcreteModel):
         solver : string
             solver to be used e.g. "cbc", "glpk", "gurobi", "cplex".
             Defaults to "cbc" (not a recommendation).
-        interface : str
+        interface : Literal["auto", "appsi", "solverfactory"]
             interface to use between pyomo and the solver ("auto",
             "solverfactory", "appsi").
         allow_nonoptimal : bool
@@ -857,14 +876,10 @@ class Model(po.ConcreteModel):
         if duals:
             self._receive_duals()
 
-        # TODO: simplify by setting the solve_function and interface in
-        # _get_solve_function directly as attribute (and rename function)
-        solve_function = self._get_solve_function(
-            solver=solver, interface=interface
-        )
+        self._set_solve_function(solver=solver, interface=interface)
 
         # TODO: simplify by separating solve-function and result extraction
-        solver_info = solve_function(
+        solver_info = self._solve_function(
             solver=solver,
             solve_kwargs=solve_kwargs,
             cmdline_options=cmdline_options,
@@ -872,17 +887,18 @@ class Model(po.ConcreteModel):
             solver_options=solver_options,
         )
 
+        # TODO: implement deprecation warning
         # The solver_results attribute is deprecated and will be removed in
         # future versions. To access the original solver return use
         # Model.solver_return.
-        if solve_function == self._solve_appsi:
+        if self.interface == "appsi":
             self._solver_results = self.solver_return.__dict__
         else:
             self._solver_results = self.solver_return
 
         # --- BEGIN: To be removed for versions >= v0.7 ---
         # EnergySystem.results is not defined in oemof.network but only added
-        # at runtime. Thus, we also implement depreciation here.
+        # at runtime. Thus, we also implement deprecation here.
         self.es._results = self._solver_results
 
         def results(self):
@@ -903,7 +919,7 @@ class Model(po.ConcreteModel):
             msg = "Optimisation successful."
             logging.info(msg)
         else:
-            if solve_function == self._solve_appsi:
+            if self.interface == "appsi":
                 msg = (
                     f"The solver did not return an optimal solution. "
                     f"Instead the optimisation ended with termination "
@@ -929,6 +945,7 @@ class Model(po.ConcreteModel):
 
     def relax_problem(self):
         """Relaxes integer variables to reals of optimization model self."""
+        # TODO: make this differentiate between 'appsi' and 'solverfactory'
         po.TransformationFactory("core.relax_integer_vars").apply_to(self)
         return self
 
