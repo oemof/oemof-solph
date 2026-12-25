@@ -3,6 +3,9 @@
 # SPDX-License-Identifier: MIT
 
 import numpy as np
+import pandas as pd
+import pytest
+from pyomo import environ as po
 
 from oemof import solph
 
@@ -116,3 +119,64 @@ def test_storage_level_constraint():
         ]
     ) == n_time_steps * [1]
     assert (in_000, None) not in my_results.keys()
+
+
+def _storage_level_objective(tsa_parameters, loss_rate):
+    es = solph.EnergySystem(
+        timeindex=pd.date_range("2022-01-01", periods=4, freq="h"),
+        tsa_parameters=tsa_parameters,
+        infer_last_interval=True,
+    )
+    multiplexer = solph.Bus(label="multiplexer")
+    storage = solph.components.GenericStorage(
+        label="storage",
+        nominal_capacity=10,
+        loss_rate=loss_rate,
+        inputs={multiplexer: solph.Flow()},
+        outputs={multiplexer: solph.Flow()},
+    )
+    cheap = solph.components.Source(
+        label="cheap",
+        outputs={
+            multiplexer: solph.Flow(nominal_capacity=6, variable_costs=1)
+        },
+    )
+    dear = solph.components.Source(
+        label="dear",
+        outputs={
+            multiplexer: solph.Flow(nominal_capacity=20, variable_costs=10)
+        },
+    )
+    demand = solph.components.Sink(
+        label="demand",
+        inputs={multiplexer: solph.Flow(nominal_capacity=1, fix=[0, 3, 5, 6])},
+    )
+    bonus = solph.components.Sink(
+        label="bonus",
+        inputs={
+            multiplexer: solph.Flow(nominal_capacity=4, variable_costs=-4)
+        },
+    )
+    es.add(multiplexer, storage, cheap, dear, demand, bonus)
+
+    model = solph.Model(es)
+    solph.constraints.storage_level_constraint(
+        model=model,
+        name="multiplexer",
+        storage_component=storage,
+        multiplexer_bus=multiplexer,
+        input_levels={cheap: 0.3},
+        output_levels={bonus: 0.5},
+    )
+    model.solve()
+    return po.value(model.objective)
+
+
+@pytest.mark.parametrize("loss_rate", [0, 0.1])
+def test_storage_level_constraint_tsam(loss_rate):
+    # Each typical period occurs once, so the result has to match the
+    # model without aggregation.
+    tsa_parameters = {"timesteps_per_period": 2, "order": [0, 1]}
+    assert _storage_level_objective(
+        tsa_parameters, loss_rate
+    ) == pytest.approx(_storage_level_objective(None, loss_rate))
