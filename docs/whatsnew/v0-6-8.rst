@@ -22,6 +22,10 @@ Documentation
 Bug fixes
 #########
 
+* Fix ``storage_level_constraint`` for models using TSAM: the model build
+  raised a KeyError, and the storage level was evaluated at the wrong
+  point in time.
+
 Other changes
 #############
 
@@ -31,6 +35,7 @@ Contributors
 * Patrik Schönfeldt
 * Geert Petrin
 * maoji-y
+* Dylan Pulver
 
 Acknowledgements
 ################

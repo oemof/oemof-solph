@@ -144,7 +144,7 @@ def storage_level_constraint(
                                 storage_component, i
                             ]
                             * (1 - storage_component.loss_rate[t])
-                            ** (g * m.timeincrement[tk])
+                            ** ((g + 1) * m.timeincrement[tk])
                         )
                         / storage_component.nominal_storage_capacity
                         >= active_output[o, p, k, g] * output_levels[o],
@@ -169,7 +169,7 @@ def storage_level_constraint(
         def _constraint_output_rule(m, o, p, k, g):
             t = m.get_timestep_from_tsam_timestep(p, k, g)
             return (
-                m.flow[multiplexer_bus, o, p, t]
+                m.flow[multiplexer_bus, o, t]
                 / m.flows[multiplexer_bus, o].nominal_capacity[
                     m.es.capacity_period_of_timestep(t)
                 ]
@@ -287,7 +287,7 @@ def storage_level_constraint(
                         (inp, p, i, g),
                         (
                             m.GenericStorageBlock.intra_storage_delta[
-                                storage_component, p, k, g + 1
+                                storage_component, p, k, g
                             ]
                             + m.GenericStorageBlock.inter_storage_content[
                                 storage_component, i
@@ -319,7 +319,7 @@ def storage_level_constraint(
         def _constraint_input_rule(m, i, p, k, g):
             t = m.get_timestep_from_tsam_timestep(p, k, g)
             return (
-                m.flow[i, multiplexer_bus, p, t]
+                m.flow[i, multiplexer_bus, t]
                 / m.flows[i, multiplexer_bus].nominal_capacity[
                     m.es.capacity_period_of_timestep(t)
                 ]
