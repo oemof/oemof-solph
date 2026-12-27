@@ -5,45 +5,45 @@
 | Name                                                        |    Stmts |     Miss |   Branch |   BrPart |      Cover |   Missing |
 |------------------------------------------------------------ | -------: | -------: | -------: | -------: | ---------: | --------: |
 | src/oemof/solph/\_\_init\_\_.py                             |       19 |        0 |        0 |        0 |    100.00% |           |
-| src/oemof/solph/\_console\_scripts.py                       |       33 |        0 |        6 |        0 |    100.00% |           |
-| src/oemof/solph/\_energy\_system.py                         |      146 |        7 |       70 |        7 |     92.59% |91-\>93, 189-190, 264-\>267, 270-\>273, 335, 381-385, 391-395 |
-| src/oemof/solph/\_groupings.py                              |       28 |        0 |       12 |        3 |     92.50% |69-\>72, 83-\>86, 95-\>98 |
-| src/oemof/solph/\_helpers.py                                |       26 |        2 |       10 |        0 |     94.44% |   118-120 |
+| src/oemof/solph/\_console\_scripts.py                       |       34 |        0 |        6 |        0 |    100.00% |           |
+| src/oemof/solph/\_energy\_system.py                         |      148 |        7 |       70 |        7 |     92.66% |93-\>95, 191-192, 266-\>269, 272-\>275, 337, 387-391, 397-401 |
+| src/oemof/solph/\_groupings.py                              |       32 |        0 |       12 |        3 |     93.18% |76-\>79, 90-\>93, 102-\>105 |
+| src/oemof/solph/\_helpers.py                                |       27 |        2 |       10 |        0 |     94.59% |   119-121 |
 | src/oemof/solph/\_models.py                                 |      223 |        0 |       90 |        0 |    100.00% |           |
-| src/oemof/solph/\_options.py                                |      165 |        2 |       30 |        1 |     97.44% |   168-169 |
-| src/oemof/solph/\_plumbing.py                               |      101 |        0 |       26 |        0 |    100.00% |           |
-| src/oemof/solph/\_results.py                                |      141 |        5 |       60 |        4 |     95.52% |103, 105, 256, 268-\>266, 292-293 |
+| src/oemof/solph/\_options.py                                |      167 |        2 |       30 |        1 |     97.46% |   170-171 |
+| src/oemof/solph/\_plumbing.py                               |      103 |        0 |       26 |        0 |    100.00% |           |
+| src/oemof/solph/\_results.py                                |      141 |        5 |       60 |        4 |     95.52% |109, 111, 263, 275-\>273, 299-300 |
 | src/oemof/solph/buses/\_\_init\_\_.py                       |        2 |        0 |        0 |        0 |    100.00% |           |
-| src/oemof/solph/buses/\_bus.py                              |       38 |        0 |       16 |        2 |     96.30% |53-\>55, 55-\>57 |
+| src/oemof/solph/buses/\_bus.py                              |       40 |        0 |       16 |        2 |     96.43% |57-\>59, 59-\>61 |
 | src/oemof/solph/components/\_\_init\_\_.py                  |       13 |        0 |        0 |        0 |    100.00% |           |
-| src/oemof/solph/components/\_converter.py                   |       55 |        2 |       24 |        1 |     96.20% |107-\>110, 246-247 |
-| src/oemof/solph/components/\_extraction\_turbine\_chp.py    |        9 |        0 |        0 |        0 |    100.00% |           |
-| src/oemof/solph/components/\_generic\_chp.py                |      152 |       15 |       20 |        8 |     86.63% |133-\>135, 177, 215-219, 350, 492, 506-514, 528-534, 549 |
-| src/oemof/solph/components/\_generic\_storage.py            |      522 |       14 |      174 |       11 |     94.97% |198-\>200, 633, 706-709, 855-\>862, 857-\>855, 1001-1002, 1583, 1668-\>1675, 1670-\>1668, 1712-1718, 1945-1952 |
-| src/oemof/solph/components/\_link.py                        |       60 |        2 |       24 |        5 |     91.67% |96-\>98, 177, 190-\>exit, 191-\>190, 192-\>191, 205 |
-| src/oemof/solph/components/\_offset\_converter.py           |      126 |       28 |       34 |        3 |     80.62% |192, 210, 260-302, 361 |
-| src/oemof/solph/components/\_sink.py                        |       10 |        0 |        4 |        0 |    100.00% |           |
-| src/oemof/solph/components/\_source.py                      |       10 |        0 |        4 |        0 |    100.00% |           |
-| src/oemof/solph/components/\_variable\_split\_converter.py  |      105 |        0 |       38 |        0 |    100.00% |           |
+| src/oemof/solph/components/\_converter.py                   |       57 |        2 |       24 |        1 |     96.30% |110-\>113, 249-250 |
+| src/oemof/solph/components/\_extraction\_turbine\_chp.py    |       12 |        0 |        0 |        0 |    100.00% |           |
+| src/oemof/solph/components/\_generic\_chp.py                |      153 |       15 |       20 |        8 |     86.71% |135-\>137, 179, 217-221, 352, 494, 508-516, 530-536, 551 |
+| src/oemof/solph/components/\_generic\_storage.py            |      524 |       14 |      174 |       11 |     94.99% |198-\>200, 633, 706-709, 855-\>862, 857-\>855, 1001-1002, 1583, 1668-\>1675, 1670-\>1668, 1712-1718, 1945-1952 |
+| src/oemof/solph/components/\_link.py                        |       62 |        2 |       24 |        5 |     91.86% |98-\>100, 179, 192-\>exit, 193-\>192, 194-\>193, 207 |
+| src/oemof/solph/components/\_offset\_converter.py           |      129 |       28 |       34 |        3 |     80.98% |196, 214, 264-306, 365 |
+| src/oemof/solph/components/\_sink.py                        |       12 |        0 |        4 |        0 |    100.00% |           |
+| src/oemof/solph/components/\_source.py                      |       12 |        0 |        4 |        0 |    100.00% |           |
+| src/oemof/solph/components/\_variable\_split\_converter.py  |      108 |        0 |       38 |        0 |    100.00% |           |
 | src/oemof/solph/constraints/\_\_init\_\_.py                 |       12 |        0 |        0 |        0 |    100.00% |           |
-| src/oemof/solph/constraints/equate\_flows.py                |       20 |        0 |       10 |        1 |     96.67% |   50-\>46 |
-| src/oemof/solph/constraints/equate\_variables.py            |        7 |        0 |        2 |        1 |     88.89% |   91-\>94 |
-| src/oemof/solph/constraints/flow\_count\_limit.py           |       30 |        0 |       14 |        1 |     97.73% |   99-\>91 |
-| src/oemof/solph/constraints/integral\_limit.py              |       31 |        6 |       20 |        5 |     78.43% |132-138, 141, 159-\>165, 166, 206 |
-| src/oemof/solph/constraints/investment\_limit.py            |       26 |       15 |       14 |        0 |     37.50% |     33-55 |
-| src/oemof/solph/constraints/shared\_limit.py                |       15 |        0 |        4 |        0 |    100.00% |           |
-| src/oemof/solph/constraints/storage\_level.py               |       76 |       38 |       20 |        2 |     50.00% |114-179, 192, 263-329, 342 |
+| src/oemof/solph/constraints/equate\_flows.py                |       24 |        0 |       10 |        1 |     97.06% |   67-\>63 |
+| src/oemof/solph/constraints/equate\_variables.py            |        9 |        0 |        2 |        1 |     90.91% | 106-\>109 |
+| src/oemof/solph/constraints/flow\_count\_limit.py           |       34 |        0 |       14 |        1 |     97.92% | 115-\>107 |
+| src/oemof/solph/constraints/integral\_limit.py              |       34 |        6 |       20 |        5 |     79.63% |144-150, 153, 171-\>177, 178, 220 |
+| src/oemof/solph/constraints/investment\_limit.py            |       28 |       15 |       14 |        0 |     40.48% |     42-64 |
+| src/oemof/solph/constraints/shared\_limit.py                |       18 |        0 |        4 |        0 |    100.00% |           |
+| src/oemof/solph/constraints/storage\_level.py               |       79 |       38 |       20 |        2 |     51.52% |124-189, 202, 273-339, 352 |
 | src/oemof/solph/flows/\_\_init\_\_.py                       |        2 |        0 |        0 |        0 |    100.00% |           |
-| src/oemof/solph/flows/\_flow.py                             |      132 |        0 |       52 |        1 |     99.46% | 250-\>256 |
+| src/oemof/solph/flows/\_flow.py                             |      133 |        0 |       52 |        1 |     99.46% | 254-\>260 |
 | src/oemof/solph/flows/\_invest\_non\_convex\_flow\_block.py |      104 |        1 |       24 |        2 |     97.66% |140-\>exit, 308 |
 | src/oemof/solph/flows/\_investment\_flow\_block.py          |      114 |        9 |       46 |        3 |     90.00% |209-\>exit, 449-456, 467-475, 486-492, 593 |
 | src/oemof/solph/flows/\_non\_convex\_flow\_block.py         |       54 |        1 |       10 |        2 |     95.31% |93-\>92, 141 |
 | src/oemof/solph/flows/\_shared.py                           |      175 |        4 |       46 |        6 |     95.48% |366, 376, 464, 492, 623-\>622, 651-\>650 |
 | src/oemof/solph/flows/\_simple\_flow\_block.py              |       92 |        0 |       40 |        1 |     99.24% | 389-\>388 |
-| src/oemof/solph/helpers.py                                  |       20 |        1 |        8 |        2 |     89.29% |28, 37-\>39 |
-| src/oemof/solph/processing.py                               |      366 |       65 |      156 |       13 |     82.38% |60, 63-\>exit, 75, 109-111, 159-165, 197-204, 268, 273, 300-310, 325, 332, 422-458, 500, 547, 673-687, 726-729, 829, 832-835, 847-848, 971 |
-| src/oemof/solph/views.py                                    |      132 |        3 |       50 |        5 |     95.60% |68, 91, 96, 296-\>299, 340-\>342 |
-| **TOTAL**                                                   | **3392** |  **220** | **1158** |   **90** | **92.09%** |           |
+| src/oemof/solph/helpers.py                                  |       21 |        1 |        8 |        2 |     89.66% |29, 38-\>40 |
+| src/oemof/solph/processing.py                               |      368 |       65 |      156 |       13 |     82.44% |67, 70-\>exit, 82, 116-118, 168-174, 208-215, 281, 286, 313-323, 338, 345, 435-471, 513, 560, 686-700, 739-742, 844, 847-850, 862-863, 986 |
+| src/oemof/solph/views.py                                    |      133 |        3 |       50 |        5 |     95.63% |74, 97, 102, 312-\>315, 358-\>360 |
+| **TOTAL**                                                   | **3452** |  **220** | **1158** |   **90** | **92.19%** |           |
 
 
 ## Setup coverage badge
