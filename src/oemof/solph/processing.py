@@ -117,8 +117,9 @@ def create_dataframe(om: Model) -> pd.DataFrame:
                 # To make it compatible with Pyomo < 6.4.1
                 idx_set = getattr(bv, "_index")
 
+            name_parts = str(bv).split(".")
             for i in idx_set:
-                key = (str(bv).split(".")[0], str(bv).split(".")[-1], i)
+                key = (name_parts[0], name_parts[-1], i)
                 value = bv[i].value
                 var_dict[key] = value
 
