@@ -24,7 +24,7 @@ Bug fixes
 
 Other changes
 #############
-* Speed up result extraction by splitting each variable name once.
+* Speed up legacy result extraction (`processing.results`).
 * User-facing functions and classes are now annotated with type hints
 
 Contributors
