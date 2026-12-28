@@ -27,14 +27,17 @@ Bug fixes
 
 Other changes
 #############
+* Speed up legacy result extraction (`processing.results`).
+* User-facing functions and classes are now annotated with type hints
 
 Contributors
 ############
-
+* Lennart Schürmann
 * Patrik Schönfeldt
 * Geert Petrin
 * maoji-y
 * Asadullah Maliyawala
+* Sid3548
 
 Acknowledgements
 ################
