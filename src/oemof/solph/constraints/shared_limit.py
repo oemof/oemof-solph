@@ -103,7 +103,9 @@ def shared_limit(
 
     # The last index of the quantity is the time. Storage contents are defined
     # for time points, so there is one more value than there are time steps.
-    if tuple(quantity.index_set().subsets())[-1] is model.TIMEPOINTS:
+    if tuple(quantity.index_set().subsets())[-1] is getattr(
+        model, "TIMEPOINTS", None
+    ):
         time_set = model.TIMEPOINTS
     else:
         time_set = model.TIMESTEPS
