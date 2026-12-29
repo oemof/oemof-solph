@@ -28,6 +28,11 @@ Documentation
 Bug fixes
 #########
 
+* ``results["variable_costs"]`` left out the length of the time step. If the
+  first flow in the results had scalar or no variable costs, it also lost the
+  time index and returned NaN for flows with time series of variable costs.
+  The costs of a time step are now the flow times the variable costs times the
+  length of the time step (#1377).
 * Restore the variable temperature example with an explicit storage
   temperature and link the weather data required by both examples.
 * Accept time series with more than 256 time steps as conversion factors of
