@@ -227,7 +227,6 @@ class Model(po.ConcreteModel):
             self._construct()
         self._solver_results = None
         self.solver_return = None
-        self._solve_function = None
         self.interface = None
 
     @property
@@ -758,13 +757,12 @@ class Model(po.ConcreteModel):
             gap=gap,
         )
 
-    def _set_solve_function(
+    def _set_solver_interface(
         self, solver: str, interface: Literal["auto", "appsi", "solverfactory"]
     ) -> None:
         """
-        Function to set the correct solve function (`_solve_factory` or
-        `_solve_appsi`) as instance attribute based on solver and interface
-        selection.
+        Set the correct solver interface (``appsi`` or ``SolverFactory``) based
+        on ``solver`` and ``interface`` selection.
 
         Parameters
         ----------
@@ -808,11 +806,6 @@ class Model(po.ConcreteModel):
                 f"Please use one of 'appsi', 'solverfactory' or 'auto'."
             )
             raise ValueError(msg)
-
-        if self.interface == "appsi":
-            self._solve_function = self._solve_appsi
-        else:
-            self._solve_function = self._solve_factory
 
     def solve(
         self,
@@ -883,16 +876,24 @@ class Model(po.ConcreteModel):
         if duals:
             self._receive_duals()
 
-        self._set_solve_function(solver=solver, interface=interface)
+        self._set_solver_interface(solver=solver, interface=interface)
 
-        # TODO: simplify by separating solve-function and result extraction
-        solver_info = self._solve_function(
-            solver=solver,
-            solve_kwargs=solve_kwargs,
-            cmdline_options=cmdline_options,
-            solver_io=solver_io,
-            solver_options=solver_options,
-        )
+        if self.interface == "appsi":
+            solver_info = self._solve_appsi(
+                solver=solver,
+                solve_kwargs=solve_kwargs,
+                cmdline_options=cmdline_options,
+                solver_io=solver_io,
+                solver_options=solver_options,
+            )
+        else:
+            solver_info = self._solve_factory(
+                solver=solver,
+                solve_kwargs=solve_kwargs,
+                cmdline_options=cmdline_options,
+                solver_io=solver_io,
+                solver_options=solver_options,
+            )
 
         # TODO: implement deprecation warning
         # The solver_results attribute is deprecated and will be removed in
@@ -922,29 +923,22 @@ class Model(po.ConcreteModel):
             EnergySystem.results = property(results)
         # --- END ---
 
-        if hasattr(solver_info, "optimal") and solver_info.optimal:
+        if solver_info.optimal:
             msg = "Optimisation successful."
             logging.info(msg)
         else:
-            if self.interface == "appsi":
-                msg = (
-                    f"The solver did not return an optimal solution. "
-                    f"Instead the optimisation ended with termination "
-                    f"condition: {solver_info.termination_condition}"
-                )
-            else:
-                msg = (
-                    f"The solver did not return an optimal solution. "
-                    f"Instead the optimisation ended with\n"
-                    f"       - status: {solver_info.Solver.status}\n"
-                    f"       - termination condition: "
-                    f"{solver_info.Solver.Termination_condition}"
-                )
+            msg = (
+                f"The solver did not return an optimal solution. "
+                f"Instead the optimisation ended with\n"
+                f"       - status: {solver_info.status}\n"
+                f"       - termination condition: "
+                f"{solver_info.termination_condition}"
+            )
 
-            if allow_nonoptimal:
-                warnings.warn(msg, UserWarning)
-            else:
-                raise RuntimeError(msg)
+        if allow_nonoptimal:
+            warnings.warn(msg, UserWarning)
+        else:
+            raise RuntimeError(msg)
 
         # The solver_info is a pandas Series. It is accessible using
         # Results.solver
