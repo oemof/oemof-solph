@@ -205,6 +205,21 @@ class Model(po.ConcreteModel):
             ::-1
         ]  # invert to add constraints of subnodes first
 
+        nodes = set(self.es.nodes)
+        dangling = [
+            (source, target)
+            for source, target in self.es.flows()
+            if source not in nodes or target not in nodes
+        ]
+        if dangling:
+            raise ValueError(
+                "Flows point to nodes outside the EnergySystem: "
+                + ", ".join(
+                    f"{getattr(s, 'label', s)} -> {getattr(t, 'label', t)}"
+                    for s, t in dangling
+                )
+                + ". Add all connected nodes to the EnergySystem."
+            )
         self.flows = self.es.flows()
 
         self.dual = None
