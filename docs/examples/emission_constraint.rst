@@ -2,10 +2,10 @@
 ..
 .. SPDX-License-Identifier: MIT
 
-Emission constraint
--------------------
+Limit CO2 emissions from electricity generation
+-----------------------------------------------
 
-Limiting CO2 emissions
-~~~~~~~~~~~~~~~~~~~~~~
+Counting biomass output and gas input
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. automodule:: emission_constraint.emission_constraint

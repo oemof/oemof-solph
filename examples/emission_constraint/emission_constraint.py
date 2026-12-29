@@ -5,7 +5,20 @@
 """
 General description
 -------------------
-Example that shows how to add an emission constraint in a model.
+Use ``constraints.emission_limit`` to cap total CO2 emissions across three
+one-hour time steps. Set ``emission_factor`` on the electricity supplied
+by the biomass plant and on the fuel supplied to the gas plant. Counting
+the gas input includes the fuel needed to cover conversion losses.
+
+Demand is fixed at 20, 40 and 80 MW. Biomass supplies 10, 20 and 30 MW,
+or 60 MWh in total. The gas plant must generate the remaining 80 MWh of
+electricity. At 58 % efficiency it needs ``80 / 0.58`` MWh of gas.
+
+After solving, ``model.integral_limit_emission_factor()`` gives the total
+emissions. With the example factors, this is
+``60 * 0.01 + (80 / 0.58) * 0.2``, or about 28.19. The limit of 100
+leaves room to spare. Setting ``limit=28`` makes the model infeasible
+because both demand and biomass output are fixed.
 
 Code
 ----
@@ -15,16 +28,18 @@ Download source code: :download:`emission_constraint.py </../examples/emission_c
 
     .. literalinclude:: /../examples/emission_constraint/emission_constraint.py
         :language: python
-        :lines: 32-129
+        :lines: 48-
 
 Installation requirements
 -------------------------
 
-This example requires oemof.solph (at least v0.6.4), install by:
+This example requires oemof.solph (at least v0.6.4), Matplotlib and the
+CBC solver. To install CBC with oemof.solph, use the ``solver`` extra
+available from v0.6.6 onwards.
 
 .. code:: bash
 
-    pip install oemof.solph>=0.6.4
+    python -m pip install "oemof.solph[solver]>=0.6.6" matplotlib
 
 SPDX-License-Identifier: MIT
 

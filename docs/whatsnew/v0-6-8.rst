@@ -14,6 +14,8 @@ New features
 Documentation
 #############
 
+* Show how the emission constraint example accounts for conversion losses
+  when calculating total CO2 emissions (#890).
 * Explain the perfect foresight assumption in the
   :ref:`district_heating_portfolio_optimization_label` tutorial (#1368).
 * Add comprehensive examples about how variable temperature can be optimised,
@@ -43,6 +45,7 @@ Contributors
 * Kirill Morozov
 * Reeju Bhattacherji
 * Sid3548
+* SHOOP111
 
 Acknowledgements
 ################
