@@ -15,10 +15,14 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
+
 from oemof.network import Node
 from pyomo.core import BuildAction
 from pyomo.core import Constraint
 from pyomo.core.base.block import ScalarBlock
+
+from oemof.solph.flows import Flow
 
 
 class Bus(Node):
@@ -42,13 +46,13 @@ class Bus(Node):
 
     def __init__(
         self,
-        label=None,
+        label: Hashable = None,
         *,
-        inputs=None,
-        outputs=None,
-        parent_node=None,
-        balanced=True,
-        custom_properties=None,
+        inputs: dict[Node, Flow] | None = None,
+        outputs: dict[Node, Flow] | None = None,
+        parent_node: Node | None = None,
+        balanced: bool = True,
+        custom_properties: dict | None = None,
     ):
         if inputs is None:
             inputs = {}
