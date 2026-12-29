@@ -12,6 +12,7 @@ SPDX-License-Identifier: MIT
 """
 
 import pandas
+import pyomo.environ as po
 import pytest
 from pandas.testing import assert_frame_equal
 from pandas.testing import assert_series_equal
@@ -27,6 +28,22 @@ from oemof.solph.components import GenericStorage
 from oemof.solph.components import Sink
 from oemof.solph.components import Source
 from oemof.solph.flows import Flow
+
+
+def test_nested_variable_names():
+    model = po.ConcreteModel()
+    model.outer = po.Block()
+    model.outer.inner = po.Block()
+    block = model.outer.inner
+    block.power = po.Var([("bus.a", 1), ("bus.a", 0)])
+    block.power["bus.a", 1] = 3
+    frame = processing.create_dataframe(model)
+    assert frame["pyomo_tuple"].tolist() == [("outer", "power", ("bus.a", 1))]
+
+    block.power["bus.a", 0] = 2
+    frame = processing.create_dataframe(model)
+    assert frame["value"].tolist() == [2, 3]
+    assert frame["variable_name"].tolist() == ["power", "power"]
 
 
 class TestParameterResult:

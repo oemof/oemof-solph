@@ -17,6 +17,7 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
 from warnings import warn
 
 from oemof.network import Node
@@ -28,6 +29,7 @@ from pyomo.environ import Constraint
 
 from oemof.solph._helpers import warn_if_missing_attribute
 from oemof.solph._plumbing import SequenceDict
+from oemof.solph.flows import Flow
 
 
 class Link(Node):
@@ -81,12 +83,12 @@ class Link(Node):
 
     def __init__(
         self,
-        label=None,
-        inputs=None,
-        outputs=None,
-        parent_node=None,
-        conversion_factors=None,
-        custom_properties=None,
+        label: Hashable = None,
+        inputs: dict[Node, Flow] | None = None,
+        outputs: dict[Node, Flow] | None = None,
+        parent_node: Node | None = None,
+        conversion_factors: dict[Node, float] | None = None,
+        custom_properties: dict | None = None,
     ):
         # compatibility with omeof.network w/o explicit named arguments
         if inputs is None:
