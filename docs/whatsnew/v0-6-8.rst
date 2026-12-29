@@ -29,6 +29,11 @@ Bug fixes
 * Fix ``storage_level_constraint`` for models using TSAM: the model build
   raised a KeyError, and the storage level was evaluated at the wrong
   point in time.
+* ``results["variable_costs"]`` left out the length of the time step. If the
+  first flow in the results had scalar or no variable costs, it also lost the
+  time index and returned NaN for flows with time series of variable costs.
+  The costs of a time step are now the flow times the variable costs times the
+  length of the time step (#1377).
 * Accept time series with more than 256 time steps as conversion factors of
   the `VariableSplitConverter`.
 
