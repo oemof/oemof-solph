@@ -27,19 +27,25 @@ Download source code: :download:`discrete_temperature.py </../examples/variable_
 
     .. literalinclude:: /../examples/variable_temperature/discrete_temperature.py
         :language: python
-        :lines: 44-
+        :lines: 51-
 
 Data
 ----
-Download data: :download:`demands.csv </../examples/variable_temperature/demands.csv>`
+Save both input files in the same directory as the Python script.
+
+* :download:`demands.csv </../examples/variable_temperature/demands.csv>`
+  (:download:`source and licence </../examples/variable_temperature/demands.csv.license>`)
+* :download:`weather_dwd.csv </../examples/variable_temperature/weather_dwd.csv>`
+  (:download:`source and licence </../examples/variable_temperature/weather_dwd.csv.license>`)
 
 Installation requirements
 -------------------------
-This example requires oemof.solph (at least v0.6.7), install by:
+Install oemof.solph, the default HiGHS solver and the packages used for
+plotting, time zones and graph export.
 
 .. code:: bash
 
-    pip install oemof.solph>=0.6.7
+    python -m pip install "oemof.solph>=0.6.7" highspy matplotlib pydot pytz
 """
 
 import os

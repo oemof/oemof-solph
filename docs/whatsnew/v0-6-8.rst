@@ -28,6 +28,8 @@ Documentation
 Bug fixes
 #########
 
+* Restore the variable temperature example with an explicit storage
+  temperature and link the weather data required by both examples.
 * Accept time series with more than 256 time steps as conversion factors of
   the `VariableSplitConverter`.
 
