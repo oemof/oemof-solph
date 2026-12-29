@@ -17,6 +17,7 @@ SPDX-License-Identifier: MIT
 
 import logging
 import warnings
+from collections.abc import Iterable
 from dataclasses import dataclass
 from logging import getLogger
 
@@ -27,8 +28,12 @@ from pyomo.opt import SolverFactory
 
 from oemof.solph import EnergySystem
 from oemof.solph import processing
+from oemof.solph._plumbing import SequenceDict
+from oemof.solph._plumbing import valid_sequence
 from oemof.solph.buses._bus import BusBlock
 from oemof.solph.components._converter import ConverterBlock
+from oemof.solph.components._generic_chp import GenericCHP
+from oemof.solph.components._generic_storage import GenericStorage
 from oemof.solph.flows._invest_non_convex_flow_block import (
     InvestNonConvexFlowBlock,
 )
@@ -37,6 +42,69 @@ from oemof.solph.flows._non_convex_flow_block import NonConvexFlowBlock
 from oemof.solph.flows._simple_flow_block import SimpleFlowBlock
 
 from ._results import Results
+
+_FLOW_TIMESTEP_ATTRS = (
+    "fix",
+    "maximum",
+    "minimum",
+    "variable_costs",
+    "positive_gradient_limit",
+    "negative_gradient_limit",
+)
+_FLOW_PERIOD_ATTRS = ("nominal_capacity",)
+_NONCONVEX_TIMESTEP_ATTRS = (
+    "activity_costs",
+    "inactivity_costs",
+    "minimum_downtime",
+    "minimum_uptime",
+    "negative_gradient_limit",
+    "positive_gradient_limit",
+    "shutdown_costs",
+    "startup_costs",
+)
+_INVESTMENT_PERIOD_ATTRS = (
+    "ep_costs",
+    "existing",
+    "maximum",
+    "minimum",
+    "offset",
+    "lifetime",
+)
+_STORAGE_TIMESTEP_ATTRS = (
+    "fixed_losses_absolute",
+    "fixed_losses_relative",
+    "inflow_conversion_factor",
+    "outflow_conversion_factor",
+    "storage_costs",
+)
+_STORAGE_LEVEL_ATTRS = (
+    "min_storage_level",
+    "max_storage_level",
+)
+_STORAGE_PERIOD_ATTRS = (
+    "invest_relation_input_capacity",
+    "invest_relation_input_output",
+    "invest_relation_output_capacity",
+)
+_NODE_SEQUENCE_DICT_ATTRS = (
+    "conversion_factors",
+    "conversion_factors_secondary_state",
+    "normed_offsets",
+)
+_GENERIC_CHP_CUSTOM_PROPS = (
+    ("fuel_input", ("H_L_FG_share_max", "H_L_FG_share_min")),
+    (
+        "electrical_output",
+        ("P_max_woDH", "P_min_woDH", "Eta_el_max_woDH", "Eta_el_min_woDH"),
+    ),
+    ("heat_output", ("Q_CW_min",)),
+)
+
+
+def _format_label(obj):
+    if isinstance(obj, tuple):
+        return tuple(getattr(item, "label", item) for item in obj)
+    return getattr(obj, "label", obj)
 
 
 class LoggingError(BaseException):
@@ -378,6 +446,126 @@ class Model(po.ConcreteModel):
             dimen=2,
             within=self.FLOWS,
         )
+
+        self._validate_sequence_lengths()
+
+    def _validate_sequence_lengths(self):
+        """Validate lengths of sequence-valued flow and node parameters
+        against the model's timestep, timepoint, and capacity-period sets.
+        """
+        n_timesteps = len(self.TIMESTEPS)
+        n_timepoints = len(self.TIMEPOINTS)
+        n_periods = len(self.CAPACITY_PERIODS)
+        if self.TSAM_MODE:
+            tsam_len = max(
+                (
+                    self.get_timestep_from_tsam_timestep(p, i, g) + 1
+                    for p, i, g in self.TIMEINDEX_CLUSTER
+                ),
+                default=n_timesteps,
+            )
+            storage_loss_len = max(n_timesteps, tsam_len)
+            storage_level_len = storage_loss_len
+        else:
+            storage_loss_len = n_timesteps
+            storage_level_len = n_timepoints
+
+        for (src, dst), flow in self.flows.items():
+            src_label = _format_label(src)
+            dst_label = _format_label(dst)
+            flow_name = f"Flow ({src_label!r}, {dst_label!r})"
+            for attr in _FLOW_TIMESTEP_ATTRS:
+                valid_sequence(
+                    getattr(flow, attr, None),
+                    n_timesteps,
+                    name=f"{flow_name}.{attr}",
+                )
+            for attr in _FLOW_PERIOD_ATTRS:
+                valid_sequence(
+                    getattr(flow, attr, None),
+                    n_periods,
+                    name=f"{flow_name}.{attr}",
+                )
+            if getattr(flow, "nonconvex", None) is not None:
+                for attr in _NONCONVEX_TIMESTEP_ATTRS:
+                    valid_sequence(
+                        getattr(flow.nonconvex, attr, None),
+                        n_timesteps,
+                        name=f"{flow_name}.nonconvex.{attr}",
+                    )
+            if getattr(flow, "investment", None) is not None:
+                for attr in _INVESTMENT_PERIOD_ATTRS:
+                    valid_sequence(
+                        getattr(flow.investment, attr, None),
+                        n_periods,
+                        name=f"{flow_name}.investment.{attr}",
+                    )
+
+        for node in self.nodes:
+            node_name = f"Node {_format_label(node)!r}"
+            if getattr(node, "investment", None) is not None:
+                for attr in _INVESTMENT_PERIOD_ATTRS:
+                    valid_sequence(
+                        getattr(node.investment, attr, None),
+                        n_periods,
+                        name=f"{node_name}.investment.{attr}",
+                    )
+
+            for attr in _NODE_SEQUENCE_DICT_ATTRS:
+                seq_dict = getattr(node, attr, None)
+                if isinstance(seq_dict, SequenceDict):
+                    for key, seq in seq_dict.items():
+                        key_label = _format_label(key)
+                        valid_sequence(
+                            seq,
+                            n_timesteps,
+                            name=f"{node_name}.{attr}[{key_label!r}]",
+                        )
+
+            if isinstance(node, GenericStorage):
+                for attr in _STORAGE_TIMESTEP_ATTRS:
+                    valid_sequence(
+                        getattr(node, attr, None),
+                        n_timesteps,
+                        name=f"{node_name}.{attr}",
+                    )
+                valid_sequence(
+                    node.loss_rate,
+                    storage_loss_len,
+                    name=f"{node_name}.loss_rate",
+                )
+                for attr in _STORAGE_LEVEL_ATTRS:
+                    valid_sequence(
+                        getattr(node, attr, None),
+                        storage_level_len,
+                        name=f"{node_name}.{attr}",
+                    )
+                for attr in _STORAGE_PERIOD_ATTRS:
+                    valid_sequence(
+                        getattr(node, attr, None),
+                        n_periods,
+                        name=f"{node_name}.{attr}",
+                    )
+            elif isinstance(node, GenericCHP):
+                valid_sequence(
+                    node.beta, n_timesteps, name=f"{node_name}.beta"
+                )
+                for flow_group, keys in _GENERIC_CHP_CUSTOM_PROPS:
+                    flows_dict = getattr(node, flow_group, None) or {}
+                    for chp_flow in flows_dict.values():
+                        props = getattr(chp_flow, "custom_properties", None)
+                        if not isinstance(props, dict):
+                            continue
+                        for key in keys:
+                            val = props.get(key)
+                            if isinstance(val, Iterable) and not isinstance(
+                                val, (str, bytes)
+                            ):
+                                valid_sequence(
+                                    val,
+                                    n_timesteps,
+                                    name=f"{node_name}.{flow_group}[{key!r}]",
+                                )
 
     def _add_parent_block_variables(self):
         """Add the parent block variables, which is the `flow` variable,

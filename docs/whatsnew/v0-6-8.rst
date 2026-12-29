@@ -11,6 +11,11 @@ API changes
 New features
 ############
 
+* Validate sequence lengths of flow, non-convex, investment, storage,
+  converter, link, and CHP parameters during model creation so overly short
+  sequences fail early with informative ``ValueError`` messages and overly long
+  sequences emit ``FutureWarning`` (#941).
+
 Documentation
 #############
 
@@ -48,6 +53,7 @@ Contributors
 * Kirill Morozov
 * Reeju Bhattacherji
 * Sid3548
+* Junhao Chen
 
 Acknowledgements
 ################

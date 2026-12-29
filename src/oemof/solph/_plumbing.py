@@ -100,7 +100,10 @@ def sequence(
 
 
 def valid_sequence(
-    sequence: np.ndarray | _FakeSequence | None, length: int
+    sequence: np.ndarray | _FakeSequence | None,
+    length: int,
+    *,
+    name: str | None = None,
 ) -> bool:
     """
     Checks if an object has the given length.
@@ -114,25 +117,34 @@ def valid_sequence(
         The sequence to be checked.
     length: int
         The length to check the `sequence` for.
+    name: str or None, optional
+        Optional human-readable identifier included in warnings and error
+        messages.
     """
     if sequence is None:
         return False
     elif isinstance(sequence, _FakeSequence):
         return True  # a _FakeSequence has every length
     else:
-        if len(sequence) == length:
+        actual = len(sequence)
+        if actual == length:
             return True
         # --- BEGIN: To be removed for versions >= v0.6 ---
-        elif len(sequence) > length:
+        elif actual > length:
+            target = f" for {name}" if name is not None else ""
             warnings.warn(
-                "Sequence longer than needed"
-                f" ({sequence.size} items instead of {length})."
+                f"Sequence longer than needed{target}"
+                f" ({actual} items instead of {length})."
                 " This will be treated as an error in the future.",
                 FutureWarning,
             )
             return True
         # --- END ---
         else:
+            if name is not None:
+                raise ValueError(
+                    f"Length of {name} is {actual}, expected {length}."
+                )
             raise ValueError(f"Length of {sequence} should be {length}.")
 
 
