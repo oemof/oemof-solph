@@ -206,7 +206,7 @@ class Model(po.ConcreteModel):
         ]  # invert to add constraints of subnodes first
 
         self.es.check()
-        
+
         self.flows = self.es.flows()
 
         self.dual = None
