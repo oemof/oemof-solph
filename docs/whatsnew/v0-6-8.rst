@@ -18,6 +18,10 @@ Documentation
   :ref:`district_heating_portfolio_optimization_label` tutorial (#1368).
 * Add comprehensive examples about how variable temperature can be optimised,
   see :ref:`variable_temperature_optimization_example_label` (#1357).
+* Fix how to retrieve the value of an integral limit after optimization
+  in the docstring of ``generic_integral_limit`` (#1034).
+* Rename the leftover ``trsf`` variables in the ``Converter`` docstrings
+  (#1130).
 
 Bug fixes
 #########
@@ -25,6 +29,8 @@ Bug fixes
 * Fix ``storage_level_constraint`` for models using TSAM: the model build
   raised a KeyError, and the storage level was evaluated at the wrong
   point in time.
+* Accept time series with more than 256 time steps as conversion factors of
+  the `VariableSplitConverter`.
 
 Other changes
 #############
@@ -34,10 +40,11 @@ Other changes
 Contributors
 ############
 * Lennart Schürmann
-
 * Patrik Schönfeldt
 * Geert Petrin
 * maoji-y
+* Kirill Morozov
+* Reeju Bhattacherji
 * Sid3548
 * Dylan Pulver
 
