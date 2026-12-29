@@ -17,5 +17,5 @@ def test_model_rejects_flow_to_node_outside_energy_system():
         label="source", outputs={outside: solph.Flow()}
     )
     energy_system.add(bus, source)
-    with pytest.raises(ValueError, match="outside the EnergySystem"):
+    with pytest.raises(RuntimeError, match="not part of EnergySystem"):
         solph.Model(energy_system)
