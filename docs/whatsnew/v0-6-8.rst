@@ -22,6 +22,9 @@ Documentation
 Bug fixes
 #########
 
+* Accept time series with more than 256 time steps as conversion factors of
+  the `VariableSplitConverter`.
+
 Other changes
 #############
 * Speed up legacy result extraction (`processing.results`).
@@ -30,10 +33,10 @@ Other changes
 Contributors
 ############
 * Lennart Schürmann
-
 * Patrik Schönfeldt
 * Geert Petrin
 * maoji-y
+* Reeju Bhattacherji
 * Sid3548
 
 Acknowledgements

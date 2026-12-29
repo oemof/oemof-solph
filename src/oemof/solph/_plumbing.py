@@ -86,7 +86,7 @@ def sequence(
             "with 2 dimensions and not a Series."
         )
     if isinstance(iterable_or_scalar, Iterable):
-        if length and length is not len(iterable_or_scalar):
+        if length and length != len(iterable_or_scalar):
             raise ValueError(
                 f"Length mismatch: Cannot create sequence of length {length}"
                 + f" from input {iterable_or_scalar}."
