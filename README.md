@@ -29,7 +29,7 @@
 | src/oemof/solph/constraints/equate\_flows.py                |       24 |        0 |       10 |        1 |     97.06% |   67-\>63 |
 | src/oemof/solph/constraints/equate\_variables.py            |        9 |        0 |        2 |        1 |     90.91% | 106-\>109 |
 | src/oemof/solph/constraints/flow\_count\_limit.py           |       34 |        0 |       14 |        1 |     97.92% | 115-\>107 |
-| src/oemof/solph/constraints/integral\_limit.py              |       34 |        6 |       20 |        5 |     79.63% |144-150, 153, 171-\>177, 178, 220 |
+| src/oemof/solph/constraints/integral\_limit.py              |       34 |        6 |       20 |        5 |     79.63% |150-156, 159, 177-\>183, 184, 226 |
 | src/oemof/solph/constraints/investment\_limit.py            |       28 |       15 |       14 |        0 |     40.48% |     42-64 |
 | src/oemof/solph/constraints/shared\_limit.py                |       18 |        0 |        4 |        0 |    100.00% |           |
 | src/oemof/solph/constraints/storage\_level.py               |       79 |       38 |       20 |        2 |     51.52% |124-189, 202, 273-339, 352 |
