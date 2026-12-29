@@ -62,7 +62,8 @@ class SolverResults:
     wallclock_time : float | None
         Wall-clock time the solver took to solve the problem in seconds.
     objective : float | None
-        Objective function value of the solution.
+        Objective function value of the solution. Represents the optimal value
+        only if ``optimal`` is ``True``.
     solver : str
         Name of the solver used (e.g. ``"cbc"``, ``"highs"``).
     gap : float | None
@@ -505,13 +506,14 @@ class Model(po.ConcreteModel):
         solve_kwargs: None | dict = None,
         cmdline_options: None | dict = None,
         **kwargs,
-    ) -> SolverResults | dict:
+    ) -> SolverResults:
         """Solve the model with a Pyomo APPSI solver.
 
         Parameters
         ----------
         solver : str
-            Solver name. Defaults to "cbc" (not a recommendation).
+            Name of the solver registered with APPSI. Defaults to "cbc" (not a
+            recommendation).
         solve_kwargs : dict (optional)
             Keyword arguments forwarded to the ``appsi`` interface. Controls
             the behavior of pyomos solver interface. See
@@ -530,10 +532,10 @@ class Model(po.ConcreteModel):
 
         Returns
         -------
-        solver_info: SolverResult or dict
-            Returns the ``SolverResults`` object if an optimal solution is
-            found and the ``pyomo.contrib.solver.results.Results`` object
-            otherwise.
+        solver_info: SolverResult
+            Returns a ``SolverResults`` object holding information about the
+            solution found by the solver. For unfeasible and unbounded models
+            the contained information can be erroneous.
         """
         # map legacy SolverFactory kwargs to APPSI config attributes
         KWARG_TO_CONFIG = {
@@ -554,8 +556,8 @@ class Model(po.ConcreteModel):
             )
         else:
             # handle unknown solvers specified by user
-            # TODO: If we figure out a way to get the solver_options name from
-            # pyomo directly, we could replace the string insertion with this.
+            # TODO: If pyomo supports getting the solver_options name directly,
+            # the string insertion could be replaced.
             solver_class = getattr(appsi.solvers, solver)
             solver_options = kwargs.get(
                 "solver_options", f"{solver.lower()}_options"
@@ -581,69 +583,85 @@ class Model(po.ConcreteModel):
         if cmdline_options:
             setattr(opt, solver_options, cmdline_options)
 
-        # appsi interface auto-loads duals and rc, no suffixes necessary
-
         self.solver_return = opt.solve(self)
 
         tc = self.solver_return.termination_condition
         optimal = tc == appsi.base.TerminationCondition.optimal
 
-        if optimal:
+        # load result vars only if optimal or feasible solution is found
+        if optimal or self.solver_return.best_feasible_objective is not None:
             self.solver_return.solution_loader.load_vars()
-            # appsi does not auto-populate self.dual and self.rc
-            # TODO: Write test for dual handling for different solvers
-            if self.dual is not None:
-                try:
-                    duals = opt.get_duals()
-                    for c, v in duals.items():
-                        self.dual[c] = v
-                except RuntimeError:
-                    warnings.warn(
-                        f"Could not extract dual variables from {solver}. "
-                        "This typically happens for MIP models, where duals "
-                        "are not well-defined, or if the specified solver "
-                        "does not support the extraction of dual variable "
-                        "values.",
-                        UserWarning,
-                    )
-            # TODO: Write test for rc handling for different solvers
-            if self.rc is not None:
-                try:
-                    reduced_costs = opt.get_reduced_costs()
-                    for var, rc_val in reduced_costs.items():
-                        self.rc[var] = rc_val
-                except RuntimeError:
-                    warnings.warn(
-                        f"Could not extract reduced costs from {solver}. This "
-                        "typically happens for MIP models, where reduced "
-                        "costs are not well-defined or if the specified "
-                        "solver does not support the extraction of reduced "
-                        "costs values.",
-                        UserWarning,
-                    )
-            msg = getattr(opt._solver_model, "Message", None)
-            wt = getattr(self.solver_return, "wallclock_time", None)
-            bfo = getattr(self.solver_return, "best_feasible_objective", None)
-            bob = getattr(self.solver_return, "best_objective_bound", None)
-            if bfo not in (None, 0) and bob is not None:
-                gap = abs(bfo - bob) / abs(bfo)
-            else:
-                gap = None
 
-            return SolverResults(
-                optimal=optimal,
-                status=tc.value,
-                termination_condition=tc.name,
-                message=msg,
-                wallclock_time=wt,
-                objective=bfo,
-                solver=solver,
-                gap=gap,
-                best_feasible_objective=bfo,
-                best_objective_bound=bob,
-            )
+        # appsi does not auto-populate self.dual and self.rc
+        # TODO: Write test for dual handling for different solvers
+        #       They all seem to react differently, especially if a non-optimal
+        #       but feasible solution is found.
+        if self.dual is not None:
+            self.dual.clear()  # could contain values from previous runs
+            try:
+                duals = opt.get_duals()
+                for c, v in duals.items():
+                    self.dual[c] = v
+            except RuntimeError:
+                warnings.warn(
+                    f"Could not extract dual variables from {solver}. "
+                    "This typically happens for one of the three "
+                    "following reasons:\n\t1) The model is a MIP model, "
+                    "where duals are not well-defined.\n\t2) The "
+                    "specified solver does not support the extraction "
+                    "of dual variables values.\n\t3) The solver could "
+                    "only find a feasible but non-optimal solution and "
+                    "does not support extraction of the dual variables "
+                    "values for such solutions.",
+                    UserWarning,
+                )
+        # TODO: Write test for dual handling for different solvers
+        #       They all react differently, especially if a non-optimal
+        #       but feasible solution is found.
+        if self.rc is not None:
+            self.rc.clear()  # could contain values from previous runs
+            try:
+                reduced_costs = opt.get_reduced_costs()
+                for var, rc_val in reduced_costs.items():
+                    self.rc[var] = rc_val
+            except RuntimeError:
+                warnings.warn(
+                    f"Could not extract reduced costs from {solver}. "
+                    "This typically happens for one of the three "
+                    "following reasons:\n\t1) The model is a MIP model, "
+                    "where reduced costs are not well-defined.\n\t2) The "
+                    "specified solver does not support the extraction of "
+                    "reduced costs.\n\t3) The solver could only find a "
+                    "feasible but non-optimal solution and does not "
+                    "support extraction of the reduced costs for such "
+                    "solutions.",
+                    UserWarning,
+                )
+        try:
+            objective = po.value(self.objective)
+        except ValueError:
+            objective = None
+        msg = getattr(opt._solver_model, "Message", None)
+        wt = getattr(self.solver_return, "wallclock_time", None)
+        bfo = getattr(self.solver_return, "best_feasible_objective", None)
+        bob = getattr(self.solver_return, "best_objective_bound", None)
+        if bfo not in (None, 0) and bob is not None:
+            gap = abs(bfo - bob) / abs(bfo)
         else:
-            return self.solver_return
+            gap = None
+
+        return SolverResults(
+            optimal=optimal,
+            status=tc.value,
+            termination_condition=tc.name,
+            message=msg,
+            wallclock_time=wt,
+            objective=objective,
+            solver=solver,
+            gap=gap,
+            best_feasible_objective=bfo,
+            best_objective_bound=bob,
+        )
 
     def _solve_factory(
         self,
@@ -651,7 +669,7 @@ class Model(po.ConcreteModel):
         solve_kwargs: None | dict = None,
         cmdline_options: None | dict = None,
         **kwargs,
-    ) -> SolverResults | dict:
+    ) -> SolverResults:
         """Solve the model with Pyomo's ``SolverFactory`` interface.
 
         Parameters
@@ -673,10 +691,10 @@ class Model(po.ConcreteModel):
 
         Returns
         -------
-        solver_info: SolverResult or dict
-            Returns the ``SolverResults`` object if an optimal solution is
-            found and the ``pyomo.contrib.solver.results.Results`` object
-            otherwise.
+        solver_info: SolverResult
+            Returns a ``SolverResults`` object holding information about the
+            solution found by the solver. For unfeasible and unbounded models
+            the contained information can be erroneous.
         """
         if solve_kwargs is None:
             solve_kwargs = {}
@@ -714,36 +732,31 @@ class Model(po.ConcreteModel):
         optimal = (
             status == SolverStatus.ok and tc == TerminationCondition.optimal
         )
-
-        if optimal:
-            # using the pyomo suffixes auto-populates self.dual and self.rc
-            msg = getattr(self.solver_return.Solver, "Message", None)
-            wt = getattr(self.solver_return.Solver, "Time", None)
-            bfo = getattr(self.solver_return.Problem[0], "Upper_bound", None)
-            bob = getattr(self.solver_return.Problem[0], "Lower_bound", None)
-            if bfo not in (None, 0) and bob is not None:
-                gap = abs(bfo - bob) / abs(bfo)
-            else:
-                gap = None
-            try:
-                objective = po.value(self.objective)
-            except ValueError:
-                objective = None
-
-            return SolverResults(
-                optimal=optimal,
-                status=str(status),
-                termination_condition=str(tc),
-                message=msg,
-                wallclock_time=wt,
-                objective=objective,
-                solver=solver,
-                best_feasible_objective=bfo,
-                best_objective_bound=bob,
-                gap=gap,
-            )
+        msg = getattr(self.solver_return.Solver, "Message", None)
+        wt = getattr(self.solver_return.Solver, "Time", None)
+        bfo = getattr(self.solver_return.Problem[0], "Upper_bound", None)
+        bob = getattr(self.solver_return.Problem[0], "Lower_bound", None)
+        if bfo not in (None, 0) and bob is not None:
+            gap = abs(bfo - bob) / abs(bfo)
         else:
-            return self.solver_return
+            gap = None
+        try:
+            objective = po.value(self.objective)
+        except ValueError:
+            objective = None
+
+        return SolverResults(
+            optimal=optimal,
+            status=str(status),
+            termination_condition=str(tc),
+            message=msg,
+            wallclock_time=wt,
+            objective=objective,
+            solver=solver,
+            best_feasible_objective=bfo,
+            best_objective_bound=bob,
+            gap=gap,
+        )
 
     def _set_solve_function(
         self, solver: str, interface: Literal["auto", "appsi", "solverfactory"]
