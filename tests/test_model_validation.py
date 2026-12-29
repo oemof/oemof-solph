@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: oemof developer group
+#
+# SPDX-License-Identifier: MIT
+
 import pandas as pd
 import pytest
 
