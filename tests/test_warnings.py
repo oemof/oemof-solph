@@ -149,7 +149,7 @@ def test_link_raise_key_error_in_Linkblock(warning_fixture):
         conversion_factors={(bel0, bel1): 0.8, (bel1, bel0): 0.7},
     )
 
-    energysystem.add(bel0, bel1, link)
+    energysystem.add(bel0, bel1, look_out, link)
 
     msg = (
         "Error in constraint creation from: el0, to: el1, via: "
