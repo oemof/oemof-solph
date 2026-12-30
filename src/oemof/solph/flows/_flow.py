@@ -33,6 +33,18 @@ from oemof.solph._options import NonConvex
 from oemof.solph._plumbing import sequence
 
 
+def _differs_from_default(value, default) -> bool:
+    """Return True if any element of ``value`` differs from ``default``."""
+    if value is None:
+        return default is not None
+    if default is None:
+        return True
+    seq = sequence(value)
+    if isinstance(seq, np.ndarray):
+        return bool(np.any(seq != default))
+    return bool(seq.value != default)
+
+
 class Flow(Edge):
     r"""Defines a flow between two nodes.
 
@@ -230,7 +242,10 @@ class Flow(Edge):
         # if negative values are used in `fix`, despite `minimum` and
         # having the default values (0 and 1).
         # TODO: Is it intended to have bidirectional fixed flows?
-        if fix is not None and (minimum != 0 or maximum != 1):
+        if fix is not None and (
+            _differs_from_default(minimum, 0)
+            or _differs_from_default(maximum, 1)
+        ):
             msg = (
                 "It is not allowed to define `minimum`/`maximum` if `fix` "
                 "is defined."
@@ -246,12 +261,14 @@ class Flow(Edge):
             self.bidirectional = True
         # --- BEGIN: The following code can be removed for versions >= v0.7 ---
         elif bidirectional:
-            msg = "The `bidirectional` keyword is deprecated and will be "
-            "removed in a future version. It is recommended to "
-            "set a negative value for `minimum` instead."
+            msg = (
+                "The `bidirectional` keyword is deprecated and will be "
+                "removed in a future version. It is recommended to "
+                "set a negative value for `minimum` instead."
+            )
             warn(msg, FutureWarning)
             self.bidirectional = True
-            if minimum == 0:
+            if not _differs_from_default(minimum, 0):
                 minimum = -1
         # --- END
         else:
@@ -280,11 +297,10 @@ class Flow(Edge):
         }
         if self.investment is None and self.nominal_capacity is None:
             for attr in need_nominal_capacity:
-                if isinstance(getattr(self, attr), Iterable):
-                    the_attr = getattr(self, attr)[0]
-                else:
-                    the_attr = getattr(self, attr)
-                if the_attr != need_nominal_capacity_defaults[attr]:
+                if _differs_from_default(
+                    getattr(self, attr),
+                    need_nominal_capacity_defaults[attr],
+                ):
                     raise AttributeError(
                         f"If {attr} is set in a flow, "
                         "nominal_capacity must be set as well."

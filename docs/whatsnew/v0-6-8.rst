@@ -28,6 +28,9 @@ Bug fixes
 
 * Accept time series with more than 256 time steps as conversion factors of
   the `VariableSplitConverter`.
+* Validate all time steps of array/Series ``minimum`` and ``maximum`` bounds
+  in ``Flow.__init__`` and emit the complete deprecation warning for
+  ``bidirectional=True``.
 
 Other changes
 #############
@@ -43,6 +46,7 @@ Contributors
 * Kirill Morozov
 * Reeju Bhattacherji
 * Sid3548
+* Thando Frans
 
 Acknowledgements
 ################

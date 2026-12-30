@@ -12,6 +12,7 @@ SPDX-License-Identifier: MIT
 """
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from oemof.solph import NonConvex
@@ -120,3 +121,72 @@ def test_fix_sequence_non_nominal():
     """Attribute fix needs nominal_capacity"""
     with pytest.raises(AttributeError):
         Flow(fix=[0.3, 0.2, 0.7])
+
+
+def test_sequence_bounds_require_nominal_capacity_beyond_first_step():
+    """Non-default minimum/maximum at t > 0 must still require capacity."""
+    with pytest.raises(
+        AttributeError, match="If minimum is set in a flow"
+    ):
+        Flow(minimum=[0.0, 0.5])
+
+    with pytest.raises(
+        AttributeError, match="If minimum is set in a flow"
+    ):
+        Flow(minimum=np.array([0.0, 0.2]))
+
+    with pytest.raises(
+        AttributeError, match="If maximum is set in a flow"
+    ):
+        Flow(maximum=[1.0, 0.5])
+
+    with pytest.raises(
+        AttributeError, match="If maximum is set in a flow"
+    ):
+        Flow(maximum=pd.Series([1.0, 0.8]))
+
+
+def test_fix_rejects_array_or_series_bounds():
+    """Combining fix with array/Series bounds raises AttributeError."""
+    with pytest.raises(
+        AttributeError,
+        match="It is not allowed to define `minimum`/`maximum` if `fix`",
+    ):
+        Flow(
+            nominal_capacity=10,
+            fix=[0.5, 0.5],
+            minimum=np.array([0.1, 0.2]),
+        )
+
+    with pytest.raises(
+        AttributeError,
+        match="It is not allowed to define `minimum`/`maximum` if `fix`",
+    ):
+        Flow(
+            nominal_capacity=10,
+            fix=[0.5, 0.5],
+            maximum=pd.Series([0.8, 0.9]),
+        )
+
+
+def test_bidirectional_warning_complete_and_accepts_array_minimum():
+    """Deprecated bidirectional emits full warning and handles array min."""
+    with pytest.warns(
+        FutureWarning,
+        match=(
+            "removed in a future version. It is recommended to "
+            "set a negative value for `minimum` instead."
+        ),
+    ):
+        flow = Flow(bidirectional=True)
+    assert flow.bidirectional is True
+    assert flow.minimum[0] == -1
+
+    with pytest.warns(FutureWarning, match="removed in a future version"):
+        flow_arr = Flow(
+            nominal_capacity=10,
+            bidirectional=True,
+            minimum=np.array([0.0, 0.5]),
+        )
+    assert flow_arr.bidirectional is True
+    np.testing.assert_equal(flow_arr.minimum, [0.0, 0.5])
