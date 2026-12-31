@@ -149,9 +149,8 @@ first_input = (
     + (100 * 1 / 0.8) / (1 - 0.01) ** 4
     + (50 * 1 / 0.8) / (1 - 0.01) ** 5
 )
-# In this example SOC can e zero, as last SOC does not have to be equal
-# to first SOC in investment mode (maybe this should be changed?)
-init_soc = 0
+last_output = (100 * 1 / 0.8) / 0.99
+init_soc = (first_input - last_output) / (1 / 0.99 + 0.99)
 
 
 def test_storage_investment():
@@ -215,4 +214,4 @@ def test_soc():
     )
     assert flow.iloc[5] == pytest.approx((50 * 1 / 0.8) / (1 - 0.01), abs=1e-2)
     assert flow.iloc[6] == pytest.approx(0, abs=1e-2)
-    assert flow.iloc[7] == pytest.approx(first_input)
+    assert flow.iloc[7] == pytest.approx((init_soc + (100 * 1 / 0.8)) / 0.99)
