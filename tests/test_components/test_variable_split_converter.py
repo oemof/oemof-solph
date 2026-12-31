@@ -176,6 +176,23 @@ def test_variable_split_converter_function():
     assert np.allclose(df.to_numpy(), flows[ex_cols].to_numpy(), atol=1e-5)
 
 
+def test_conversion_factors_for_a_year():
+    bgas = solph.Bus(label="gas")
+    bel = solph.Bus(label="electricity")
+    bth = solph.Bus(label="heat")
+    converter = VariableSplitConverter(
+        label="chp",
+        inputs={bgas: solph.Flow()},
+        outputs={bel: solph.Flow(), bth: solph.Flow()},
+        conversion_factors={bel: [0.3] * 8760, bth: [0.5] * 8760},
+        conversion_factors_secondary_state={
+            bel: [0.48] * 8760,
+            bth: [0.1] * 8760,
+        },
+    )
+    assert len(converter.conversion_factors[bel]) == 8760
+
+
 # ---------------------------------------------------------------------------
 # _conversion_points_are_equal
 # ---------------------------------------------------------------------------

@@ -46,7 +46,7 @@ def test_sequence():
     assert seq0.value == 0
     sequence(None) is None
 
-    with pytest.raises(ValueError, match="Length mismatch"):
+    with pytest.raises(ValueError, match=r"Length mismatch.*\[1, 3\]"):
         _ = sequence([1, 3], length=3)
     seq13 = sequence([1, 3])
     assert isinstance(seq13, np.ndarray)
@@ -63,6 +63,15 @@ def test_sequence():
 
     pds13 = sequence(pd.Series([1, 3]))
     assert isinstance(pds13, np.ndarray)
+
+
+def test_sequence_with_length_of_a_year():
+    result = sequence(list(range(8760)), length=8760)
+    assert isinstance(result, np.ndarray)
+    assert len(result) == 8760
+
+    with pytest.raises(ValueError, match="Length mismatch"):
+        _ = sequence(list(range(8760)), length=8761)
 
 
 def test_fake_sequence_slice():
