@@ -640,7 +640,7 @@ class Model(po.ConcreteModel):
             objective = po.value(self.objective)
         except ValueError:
             objective = None
-        msg = getattr(opt._solver_model, "Message", None)
+        msg = getattr(self.solver_return, "Message", None)
         wt = getattr(self.solver_return, "wallclock_time", None)
         bfo = getattr(self.solver_return, "best_feasible_objective", None)
         bob = getattr(self.solver_return, "best_objective_bound", None)
@@ -895,10 +895,6 @@ class Model(po.ConcreteModel):
                 solver_options=solver_options,
             )
 
-        # TODO: implement deprecation warning
-        # The solver_results attribute is deprecated and will be removed in
-        # future versions. To access the original solver return use
-        # Model.solver_return.
         if self.interface == "appsi":
             self._solver_results = self.solver_return.__dict__
         else:
