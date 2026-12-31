@@ -33,7 +33,8 @@ modify and play around with.
     the opportunity to charge in time. To assess the proposed capacities under
     those conditions, simulate dispatch over a rolling horizon with the
     forecasts available at each decision and carry the storage level forward
-    between windows.
+    between windows. See the :ref:`advanced rolling-horizon dispatch example
+    <district_heating_rolling_horizon_label>` for an operational walkthrough.
 
 Step 1: Status-Quo system
 -------------------------

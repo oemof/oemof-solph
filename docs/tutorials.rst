@@ -23,6 +23,7 @@ you have any questions please reach out to the
     introductory_tutorials/home_pv_battery_system.rst
     introductory_tutorials/ev_charging.rst
     introductory_tutorials/temporal_aggregation.rst
+    advanced/district_heating_rolling_horizon.rst
 
 
 .. grid:: 2
@@ -58,3 +59,9 @@ you have any questions please reach out to the
         :link-type: ref
 
         .. image:: /_files/tutorial_temporal-aggregation/non_equidistant.png
+
+    .. grid-item-card:: Rolling-horizon district heating
+        :link: district_heating_rolling_horizon_label
+        :link-type: ref
+
+        Simulate dispatch with limited forecasts and carry storage state between windows.
