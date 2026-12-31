@@ -930,11 +930,10 @@ class Model(po.ConcreteModel):
                 f"       - termination condition: "
                 f"{solver_info.termination_condition}"
             )
-
-        if allow_nonoptimal:
-            warnings.warn(msg, UserWarning)
-        else:
-            raise RuntimeError(msg)
+            if allow_nonoptimal:
+                warnings.warn(msg, UserWarning)
+            else:
+                raise RuntimeError(msg)
 
         # The solver_info is a pandas Series. It is accessible using
         # Results.solver
