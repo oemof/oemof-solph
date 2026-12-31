@@ -21,6 +21,8 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
+
 from oemof.network import Node
 from pyomo.core import BuildAction
 from pyomo.core import Constraint
@@ -28,13 +30,14 @@ from pyomo.core.base.block import ScalarBlock
 
 from oemof.solph._helpers import warn_if_missing_attribute
 from oemof.solph._plumbing import SequenceDict
+from oemof.solph.flows import Flow
 
 
 class Converter(Node):
     """A linear ConverterBlock object with n inputs and n outputs.
 
     Node object that relates any number of inflow and outflows with
-    conversion factors. Inputs and outputs must be given as dictinaries.
+    conversion factors. Inputs and outputs must be given as dictionaries.
 
     Parameters
     ----------
@@ -54,7 +57,7 @@ class Converter(Node):
 
     Examples
     --------
-    Defining an linear converter:
+    Defining a linear converter:
 
     >>> from oemof import solph
     >>> bgas = solph.buses.Bus(label='natural_gas')
@@ -62,27 +65,27 @@ class Converter(Node):
     >>> bel = solph.buses.Bus(label='electricity')
     >>> bheat = solph.buses.Bus(label='heat')
 
-    >>> trsf = solph.components.Converter(
+    >>> conv = solph.components.Converter(
     ...    label='pp_gas_1',
     ...    inputs={bgas: solph.flows.Flow(), bcoal: solph.flows.Flow()},
     ...    outputs={bel: solph.flows.Flow(), bheat: solph.flows.Flow()},
     ...    conversion_factors={bel: 0.3, bheat: 0.5,
     ...                        bgas: 0.8, bcoal: 0.2})
-    >>> print(sorted([x[1][5] for x in trsf.conversion_factors.items()]))
+    >>> print(sorted([x[1][5] for x in conv.conversion_factors.items()]))
     [0.2, 0.3, 0.5, 0.8]
 
-    >>> type(trsf)
+    >>> type(conv)
     <class 'oemof.solph.components._converter.Converter'>
 
-    >>> sorted([str(i) for i in trsf.inputs])
+    >>> sorted([str(i) for i in conv.inputs])
     ['hard_coal', 'natural_gas']
 
-    >>> trsf_new = solph.components.Converter(
+    >>> conv_new = solph.components.Converter(
     ...    label='pp_gas_2',
     ...    inputs={bgas: solph.flows.Flow()},
     ...    outputs={bel: solph.flows.Flow(), bheat: solph.flows.Flow()},
     ...    conversion_factors={bel: 0.3, bheat: 0.5})
-    >>> trsf_new.conversion_factors[bgas][3]
+    >>> conv_new.conversion_factors[bgas][3]
     1
 
     Notes
@@ -93,12 +96,12 @@ class Converter(Node):
 
     def __init__(
         self,
-        label=None,
-        inputs=None,
-        outputs=None,
-        parent_node=None,
-        conversion_factors=None,
-        custom_properties=None,
+        label: Hashable = None,
+        inputs: dict[Node, Flow] | None = None,
+        outputs: dict[Node, Flow] | None = None,
+        parent_node: Node | None = None,
+        conversion_factors: dict[Node, float] | None = None,
+        custom_properties: dict | None = None,
     ):
         if inputs is None:
             inputs = {}
@@ -204,7 +207,7 @@ class ConverterBlock(ScalarBlock):
         group : list
             List of oemof.solph.components.Converters objects for which
             the linear relation of inputs and outputs is created
-            e.g. group = [trsf1, trsf2, trsf3, ...]. Note that the relation
+            e.g. group = [conv1, conv2, conv3, ...]. Note that the relation
             is created for all existing relations of all inputs and all outputs
             of the converter. The components inside the list need to hold
             an attribute `conversion_factors` of type dict containing the
