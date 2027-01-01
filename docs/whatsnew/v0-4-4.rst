@@ -16,7 +16,9 @@ API changes
 New components/constraints
 ##########################
 
-* Custom component: oemof.solph.custom.PiecewiseLinearTransformer. A transformer model with one input and one output and an arbitrary piecewise linear conversion function. On how to use the component, refer to the `test script <https://github.com/oemof/oemof-solph/blob/dev/tests/test_scripts/test_solph/test_piecewiselineartransformer/test_piecewiselineartransformer.py>`_.
+* Custom component: oemof.solph.custom.PiecewiseLinearTransformer.
+  A transformer model with one input and one output and an arbitrary piecewise
+  linear conversion function.
 * Enhanced custom SinkDSM:
     * Renamed keyword argument `method` to `approach`
     * Renamed approaches `interval` to `oemof` and `delay` to `DIW`
