@@ -170,17 +170,15 @@ class PiecewiseLinearConverterBlock(ScalarBlock):
             expr = n.conversion_function(x)
             return expr
 
-        # bounds are min/max of breakpoints
+        # bounds are min/max of breakpoints and of their function values
         lower_bound_in = {n: min(n.in_breakpoints) for n in group}
         upper_bound_in = {n: max(n.in_breakpoints) for n in group}
-        lower_bound_out = {
-            n: n.conversion_function(bound)
-            for (n, bound) in lower_bound_in.items()
+        out_breakpoints = {
+            n: [n.conversion_function(x) for x in n.in_breakpoints]
+            for n in group
         }
-        upper_bound_out = {
-            n: n.conversion_function(bound)
-            for (n, bound) in upper_bound_in.items()
-        }
+        lower_bound_out = {n: min(out_breakpoints[n]) for n in group}
+        upper_bound_out = {n: max(out_breakpoints[n]) for n in group}
 
         def get_inflow_bounds(model, n, t):
             return lower_bound_in[n], upper_bound_in[n]
