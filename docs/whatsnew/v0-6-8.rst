@@ -26,10 +26,19 @@ Documentation
 Bug fixes
 #########
 
+* ``results["variable_costs"]`` left out the length of the time step. If the
+  first flow in the results had scalar or no variable costs, it also lost the
+  time index and returned NaN for flows with time series of variable costs.
+  The costs of a time step are now the flow times the variable costs times the
+  length of the time step (#1377).
 * Accept time series with more than 256 time steps as conversion factors of
   the `VariableSplitConverter`.
 * The investment costs in the ``Results`` now contain the ``offset`` only if the
   investment is made, and they are given for every capacity period.
+* The output of the `PiecewiseLinearConverter` was bounded by the function
+  values at the smallest and largest breakpoint, which made models with a
+  non-monotonic conversion function infeasible. It is now bounded by the
+  smallest and largest function value at any breakpoint.
 
 Other changes
 #############
@@ -46,6 +55,7 @@ Contributors
 * Reeju Bhattacherji
 * Sid3548
 * Asadullah Maliyawala
+* Dylan Pulver
 
 Acknowledgements
 ################

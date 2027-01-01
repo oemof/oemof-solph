@@ -57,8 +57,8 @@ class PiecewiseLinearConverter(Node):
     >>> b_gas = solph.buses.Bus(label='biogas')
     >>> b_el = solph.buses.Bus(label='electricity')
 
-    >>> pwltf = solph.components.experimental.PiecewiseLinearConverter(
-    ...    label='pwltf',
+    >>> pwlc = solph.components.experimental.PiecewiseLinearConverter(
+    ...    label='pwlc',
     ...    inputs={b_gas: solph.flows.Flow(
     ...    nominal_capacity=100,
     ...    variable_costs=1)},
@@ -67,7 +67,7 @@ class PiecewiseLinearConverter(Node):
     ...    conversion_function=lambda x: x**2,
     ...    pw_repn='CC')
 
-    >>> type(pwltf)
+    >>> type(pwlc)
     <class 'oemof.solph.components.experimental._piecewise_linear_converter.\
 PiecewiseLinearConverter'>
     """
@@ -137,7 +137,7 @@ class PiecewiseLinearConverterBlock(ScalarBlock):
             List of
             oemof.solph.components.experimental.PiecewiseLinearConverter
             objects for which the relation of inputs and outputs is created
-            e.g. group = [pwltf1, pwltf2, pwltf3, ...].
+            e.g. group = [pwlc1, pwlc2, pwlc3, ...].
 
         """
         if group is None:
@@ -170,17 +170,15 @@ class PiecewiseLinearConverterBlock(ScalarBlock):
             expr = n.conversion_function(x)
             return expr
 
-        # bounds are min/max of breakpoints
+        # bounds are min/max of breakpoints and of their function values
         lower_bound_in = {n: min(n.in_breakpoints) for n in group}
         upper_bound_in = {n: max(n.in_breakpoints) for n in group}
-        lower_bound_out = {
-            n: n.conversion_function(bound)
-            for (n, bound) in lower_bound_in.items()
+        out_breakpoints = {
+            n: [n.conversion_function(x) for x in n.in_breakpoints]
+            for n in group
         }
-        upper_bound_out = {
-            n: n.conversion_function(bound)
-            for (n, bound) in upper_bound_in.items()
-        }
+        lower_bound_out = {n: min(out_breakpoints[n]) for n in group}
+        upper_bound_out = {n: max(out_breakpoints[n]) for n in group}
 
         def get_inflow_bounds(model, n, t):
             return lower_bound_in[n], upper_bound_in[n]

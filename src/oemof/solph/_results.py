@@ -17,6 +17,7 @@ from collections.abc import Hashable
 from itertools import groupby
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from oemof.tools.debugging import ExperimentalFeatureWarning
 from pyomo.core.base.var import Var
@@ -296,7 +297,6 @@ class Results:
 
     def _calc_variable_costs(self) -> pd.DataFrame:
         self._economy_calculation_waring()
-        df_opex = pd.DataFrame()
 
         # extract the optimized flow values
         try:
@@ -304,11 +304,20 @@ class Results:
         except KeyError:  # no flows
             return pd.DataFrame()
 
+        timesteps = self._model.TIMESTEPS
+        timeincrement = np.array(
+            [self._model.timeincrement[t] for t in timesteps]
+        )
+        df_opex = pd.DataFrame(index=flow_values.index)
+
         for i, o in flow_values.columns:
             # access the variable costs of each flow
             variable_costs = self._model.flows[i, o].variable_costs
-            # map flows and variable costs and multiply
-            df_opex[(i, o)] = variable_costs * flow_values[(i, o)]
+            variable_costs = np.array([variable_costs[t] for t in timesteps])
+            # costs of a time step: flow * costs * length of the time step
+            df_opex[(i, o)] = (
+                flow_values[(i, o)] * variable_costs * timeincrement
+            )
 
         return df_opex
 
