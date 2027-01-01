@@ -35,6 +35,8 @@ Bug fixes
   the `VariableSplitConverter`.
 * The constraint ``shared_limit``
   now also limits the storage content at the last time point.
+* The investment costs in the ``Results`` now contain the ``offset`` only if the
+  investment is made, and they are given for every capacity period.
 * The output of the `PiecewiseLinearConverter` was bounded by the function
   values at the smallest and largest breakpoint, which made models with a
   non-monotonic conversion function infeasible. It is now bounded by the
