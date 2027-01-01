@@ -33,6 +33,8 @@ Bug fixes
   length of the time step (#1377).
 * Accept time series with more than 256 time steps as conversion factors of
   the `VariableSplitConverter`.
+* The investment costs in the ``Results`` now contain the ``offset`` only if the
+  investment is made, and they are given for every capacity period.
 * The output of the `PiecewiseLinearConverter` was bounded by the function
   values at the smallest and largest breakpoint, which made models with a
   non-monotonic conversion function infeasible. It is now bounded by the
@@ -52,6 +54,7 @@ Contributors
 * Kirill Morozov
 * Reeju Bhattacherji
 * Sid3548
+* Asadullah Maliyawala
 * Dylan Pulver
 
 Acknowledgements
