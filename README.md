@@ -10,9 +10,9 @@
 | src/oemof/solph/\_groupings.py                              |       32 |        0 |       12 |        3 |     93.18% |76-\>79, 90-\>93, 102-\>105 |
 | src/oemof/solph/\_helpers.py                                |       27 |        2 |       10 |        0 |     94.59% |   119-121 |
 | src/oemof/solph/\_models.py                                 |      223 |        0 |       90 |        0 |    100.00% |           |
-| src/oemof/solph/\_options.py                                |      167 |        2 |       30 |        1 |     97.46% |   170-171 |
+| src/oemof/solph/\_options.py                                |      167 |        0 |       30 |        1 |     99.49% | 170-\>169 |
 | src/oemof/solph/\_plumbing.py                               |      103 |        0 |       26 |        0 |    100.00% |           |
-| src/oemof/solph/\_results.py                                |      145 |        5 |       60 |        4 |     95.61% |110, 112, 264, 276-\>274, 299-300 |
+| src/oemof/solph/\_results.py                                |      150 |        5 |       64 |        4 |     95.79% |110, 112, 274, 286-\>284, 304-305 |
 | src/oemof/solph/buses/\_\_init\_\_.py                       |        2 |        0 |        0 |        0 |    100.00% |           |
 | src/oemof/solph/buses/\_bus.py                              |       40 |        0 |       16 |        2 |     96.43% |57-\>59, 59-\>61 |
 | src/oemof/solph/components/\_\_init\_\_.py                  |       13 |        0 |        0 |        0 |    100.00% |           |
@@ -43,7 +43,7 @@
 | src/oemof/solph/helpers.py                                  |       21 |        1 |        8 |        2 |     89.66% |29, 38-\>40 |
 | src/oemof/solph/processing.py                               |      369 |       65 |      156 |       14 |     82.29% |67, 70-\>exit, 82, 113-\>110, 116-118, 169-175, 209-216, 282, 287, 314-324, 339, 346, 436-472, 514, 561, 687-701, 740-743, 845, 848-851, 863-864, 987 |
 | src/oemof/solph/views.py                                    |      133 |        3 |       50 |        5 |     95.63% |74, 97, 102, 312-\>315, 358-\>360 |
-| **TOTAL**                                                   | **3457** |  **220** | **1158** |   **91** | **92.18%** |           |
+| **TOTAL**                                                   | **3462** |  **218** | **1162** |   **91** | **92.28%** |           |
 
 
 ## Setup coverage badge
