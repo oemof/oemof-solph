@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import itertools
 import numbers
-import operator
 import sys
 import warnings
 from collections import abc
@@ -36,6 +35,7 @@ from pyomo.core.base.piecewise import IndexedPiecewise
 from pyomo.core.base.var import Var
 
 from oemof.solph.components._generic_storage import GenericStorage
+from oemof.solph.components._generic_storage import _tsam_retention
 
 from ._plumbing import _FakeSequence
 from .helpers import flatten
@@ -296,7 +296,9 @@ def results(
             result_index = model.es.timeindex
 
     if model.es.tsa_parameters is not None:
-        df_dict = _disaggregate_tsa_result(df_dict, model.es.tsa_parameters)
+        df_dict = _disaggregate_tsa_result(
+            df_dict, model.es.tsa_parameters, model
+        )
 
     # create final result dictionary by splitting up the dataframes in the
     # dataframe dict into a series for scalar data and dataframe for sequences
@@ -472,7 +474,7 @@ def _extract_multi_period_model_result(
     return result
 
 
-def _disaggregate_tsa_result(df_dict, tsa_parameters):
+def _disaggregate_tsa_result(df_dict, tsa_parameters, model=None):
     """
     Disaggregate timeseries aggregated by TSAM
 
@@ -490,6 +492,8 @@ def _disaggregate_tsa_result(df_dict, tsa_parameters):
     tsa_parameters : list-of-dicts
         TSAM parameters holding order, occurrences and timsteps_per_period for
         each period
+    model : oemof.solph.Model
+        The solved model, only needed if there are storages
 
     Returns
     -------
@@ -552,9 +556,10 @@ def _disaggregate_tsa_result(df_dict, tsa_parameters):
         flow_dict[flow] = ts.ffill().reset_index("timestep")
 
     # Add storage SOC flows:
+    retention = _tsam_retention(model, storages)
     for storage, soc in storages.items():
         flow_dict[(storage, None)] = _calculate_soc_from_inter_and_intra_soc(
-            soc, storage, tsa_parameters
+            soc, storage, tsa_parameters, retention
         )
     # Add multiplexer boolean actives values:
     for multiplexer, values in multiplexer.items():
@@ -607,17 +612,15 @@ def _disaggregate_segmentation(
     return disaggregated_data
 
 
-def _calculate_soc_from_inter_and_intra_soc(soc, storage, tsa_parameters):
+def _calculate_soc_from_inter_and_intra_soc(
+    soc, storage, tsa_parameters, retention
+):
     """Calculate resulting SOC from inter and intra SOC flows"""
     soc_frames = []
     i_offset = 0
-    t_offset = 0
     for p, tsa_period in enumerate(tsa_parameters):
         for i, k in enumerate(tsa_period["order"]):
             inter_value = soc["inter"].iloc[i_offset + i]["value"]
-            # Self-discharge has to be taken into account for calculating
-            # inter SOC for each timestep in cluster
-            t0 = t_offset + i * tsa_period["timesteps"]
             # Add last timesteps of simulation in order to interpolate SOC for
             # last segment correctly:
             is_last_timestep = (
@@ -629,26 +632,10 @@ def _calculate_soc_from_inter_and_intra_soc(soc, storage, tsa_parameters):
                 if is_last_timestep
                 else tsa_period["timesteps"]
             )
+            # Self-discharge has to be taken into account for calculating
+            # inter SOC for each timestep in cluster
             inter_series = (
-                pd.Series(
-                    itertools.accumulate(
-                        (
-                            (
-                                (1 - storage.loss_rate[t])
-                                ** tsa_period["segments"][(k, t - t0)]
-                                if "segments" in tsa_period
-                                else 1 - storage.loss_rate[t]
-                            )
-                            for t in range(
-                                t0,
-                                t0 + timesteps - 1,
-                            )
-                        ),
-                        operator.mul,
-                        initial=1,
-                    )
-                )
-                * inter_value
+                pd.Series(retention[storage, p, k][:timesteps]) * inter_value
             )
             intra_series = soc["intra"][(p, k)].iloc[0:timesteps]
             soc_frame = pd.DataFrame(
@@ -672,7 +659,6 @@ def _calculate_soc_from_inter_and_intra_soc(soc, storage, tsa_parameters):
 
             soc_frames.append(soc_frame)
         i_offset += len(tsa_period["order"])
-        t_offset += i_offset * tsa_period["timesteps"]
     soc_ts = pd.concat(soc_frames)
 
     soc_ts["timestep"] = range(len(soc_ts))
