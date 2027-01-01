@@ -105,6 +105,11 @@ authors:
     family-names: Ellermann
     alias: "@3LL3RM4NN"
   -
+    given-names: Junhao
+    family-names: Chen
+    alias: "@yisuanwang"
+    affiliation: "SIGS, Tsinghua University"
+  -
     given-names: Lena
     family-names: Rosin
     alias: "@leroum"

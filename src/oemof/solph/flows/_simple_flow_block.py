@@ -27,8 +27,6 @@ from pyomo.core import Set
 from pyomo.core import Var
 from pyomo.core.base.block import ScalarBlock
 
-from oemof.solph._plumbing import valid_sequence
-
 
 class SimpleFlowBlock(ScalarBlock):
     r"""Flow block with definitions for standard flows.
@@ -175,8 +173,9 @@ class SimpleFlowBlock(ScalarBlock):
 
         # set upper bound of gradient variable
         for i, o, f in group:
-            if (i, o) in self.POSITIVE_GRADIENT_FLOWS and valid_sequence(
-                m.flows[i, o].positive_gradient_limit, len(m.TIMESTEPS)
+            if (
+                (i, o) in self.POSITIVE_GRADIENT_FLOWS
+                and m.flows[i, o].positive_gradient_limit is not None
             ):
                 for t in m.TIMESTEPS:
                     self.positive_gradient[i, o, t].setub(
@@ -185,8 +184,9 @@ class SimpleFlowBlock(ScalarBlock):
                             m.es.capacity_period_of_timestep(t)
                         ]
                     )
-            if (i, o) in self.NEGATIVE_GRADIENT_FLOWS and valid_sequence(
-                m.flows[i, o].negative_gradient_limit, len(m.TIMESTEPS)
+            if (
+                (i, o) in self.NEGATIVE_GRADIENT_FLOWS
+                and m.flows[i, o].negative_gradient_limit is not None
             ):
                 for t in m.TIMESTEPS:
                     self.negative_gradient[i, o, t].setub(
@@ -386,7 +386,7 @@ class SimpleFlowBlock(ScalarBlock):
         variable_costs = 0
 
         for i, o in m.FLOWS:
-            if valid_sequence(m.flows[i, o].variable_costs, len(m.TIMESTEPS)):
+            if m.flows[i, o].variable_costs is not None:
                 for t in m.TIMESTEPS:
                     variable_costs += (
                         m.flow[i, o, t]

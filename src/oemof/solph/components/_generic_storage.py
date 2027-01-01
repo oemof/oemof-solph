@@ -41,7 +41,6 @@ from pyomo.environ import Var
 from oemof.solph._helpers import check_node_object_for_missing_attribute
 from oemof.solph._options import Investment
 from oemof.solph._plumbing import sequence
-from oemof.solph._plumbing import valid_sequence
 from oemof.solph.flows import Flow
 
 
@@ -988,7 +987,7 @@ class GenericStorageBlock(ScalarBlock):
         storage_costs = 0
 
         for n in self.STORAGES:
-            if valid_sequence(n.storage_costs, len(m.TIMESTEPS)):
+            if n.storage_costs is not None:
                 # We actually want to iterate over all TIMEPOINTS except the
                 # 0th. As integers are used for the index, this is equicalent
                 # to iterating over the TIMESTEPS with one offset.
@@ -1938,7 +1937,7 @@ class GenericInvestmentStorageBlock(ScalarBlock):
                 )
 
         for n in self.INVESTSTORAGES:
-            if valid_sequence(n.storage_costs, len(m.TIMESTEPS)):
+            if n.storage_costs is not None:
                 # We actually want to iterate over all TIMEPOINTS except the
                 # 0th. As integers are used for the index, this is equicalent
                 # to iterating over the TIMESTEPS with one offset.

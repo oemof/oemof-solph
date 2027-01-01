@@ -347,15 +347,32 @@ def test_dimension_is_too_high_to_create_a_sequence():
 
 
 def test_valid_sequence():
+    assert not valid_sequence(None, 5)
+
     np_array = np.array([0, 1, 2, 3, 4])
     assert valid_sequence(np_array, 5)
 
     with pytest.warns(FutureWarning, match="Sequence longer than needed"):
         valid_sequence(np_array, 4)
 
+    with pytest.warns(
+        FutureWarning,
+        match=(
+            r"Sequence longer than needed for Flow\.fix "
+            r"\(3 items instead of 2\)"
+        ),
+    ):
+        valid_sequence([1, 2, 3], 2, name="Flow.fix")
+
     # it's not that long
     with pytest.raises(ValueError):
         valid_sequence(np_array, 1337)
+
+    with pytest.raises(
+        ValueError,
+        match=r"Length of Flow\.fix is 2, expected 5\.",
+    ):
+        valid_sequence([1, 2], 5, name="Flow.fix")
 
     fake_sequence = _FakeSequence(42)
     assert valid_sequence(fake_sequence, 5)

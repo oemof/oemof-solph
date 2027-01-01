@@ -24,8 +24,6 @@ from pyomo.core import Expression
 from pyomo.core import Set
 from pyomo.core import Var
 
-from oemof.solph._plumbing import valid_sequence
-
 
 def _gradient_limit(flow, direction):
     """Gradient limit of a non-convex flow.
@@ -566,9 +564,7 @@ def startup_costs(block):
         m = block.parent_block()
 
         for i, o in block.STARTUPFLOWS:
-            if valid_sequence(
-                m.flows[i, o].nonconvex.startup_costs, len(m.TIMESTEPS)
-            ):
+            if m.flows[i, o].nonconvex.startup_costs is not None:
                 startup_costs += sum(
                     block.startup[i, o, t]
                     * m.flows[i, o].nonconvex.startup_costs[t]
@@ -592,10 +588,7 @@ def shutdown_costs(block):
         m = block.parent_block()
 
         for i, o in block.SHUTDOWNFLOWS:
-            if valid_sequence(
-                m.flows[i, o].nonconvex.shutdown_costs,
-                len(m.TIMESTEPS),
-            ):
+            if m.flows[i, o].nonconvex.shutdown_costs is not None:
                 shutdown_costs += sum(
                     block.shutdown[i, o, t]
                     * m.flows[i, o].nonconvex.shutdown_costs[t]
@@ -620,10 +613,7 @@ def activity_costs(block):
         m = block.parent_block()
 
         for i, o in block.ACTIVITYCOSTFLOWS:
-            if valid_sequence(
-                m.flows[i, o].nonconvex.activity_costs,
-                len(m.TIMESTEPS),
-            ):
+            if m.flows[i, o].nonconvex.activity_costs is not None:
                 activity_costs += sum(
                     block.status[i, o, t]
                     * m.flows[i, o].nonconvex.activity_costs[t]
@@ -648,10 +638,7 @@ def inactivity_costs(block):
         m = block.parent_block()
 
         for i, o in block.INACTIVITYCOSTFLOWS:
-            if valid_sequence(
-                m.flows[i, o].nonconvex.inactivity_costs,
-                len(m.TIMESTEPS),
-            ):
+            if m.flows[i, o].nonconvex.inactivity_costs is not None:
                 inactivity_costs += sum(
                     (1 - block.status[i, o, t])
                     * m.flows[i, o].nonconvex.inactivity_costs[t]
