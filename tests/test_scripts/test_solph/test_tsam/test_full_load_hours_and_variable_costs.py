@@ -134,3 +134,49 @@ def test_weighted_variable_costs():
         )
         * 3
     )
+
+
+@pytest.mark.parametrize(
+    "full_load_time, variable_costs",
+    [
+        ({"full_load_time_max": 0.8}, [0.4, 0.4, -0.01, -0.01]),
+        ({"full_load_time_min": 0.8}, [0.4, 0.4, 0.01, 0.01]),
+    ],
+)
+def test_weighted_full_load_hours_of_investment_flow(
+    full_load_time, variable_costs
+):
+    """Tests if full load hours of investment flows are weighted accordingly
+    to TSAM occurrences"""
+    with pytest.warns(ExperimentalFeatureWarning, match="tsa_parameters"):
+        es = solph.EnergySystem(
+            timeindex=tindex,
+            tsa_parameters={
+                "timesteps_per_period": 2,
+                "order": [1, 1, 1, 0],
+            },
+            infer_last_interval=True,
+        )
+    bus = solph.Bus(label="electricity")
+    invest_source = solph.components.Source(
+        label="source",
+        outputs={
+            bus: solph.Flow(
+                nominal_capacity=solph.Investment(
+                    existing=100, maximum=0, ep_costs=0
+                ),
+                variable_costs=variable_costs,
+                **full_load_time,
+            )
+        },
+    )
+    sink = solph.components.Sink(label="excess", inputs={bus: solph.Flow()})
+    es.add(bus, invest_source, sink)
+
+    model = solph.Model(es)
+    model.solve(solver="cbc")
+    invest_results = solph.processing.results(model)
+
+    assert invest_results[(invest_source, bus)]["sequences"][
+        "flow"
+    ].sum() == pytest.approx(80)

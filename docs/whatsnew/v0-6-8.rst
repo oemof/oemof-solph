@@ -33,6 +33,10 @@ Bug fixes
   length of the time step (#1377).
 * Accept time series with more than 256 time steps as conversion factors of
   the `VariableSplitConverter`.
+* In TSAM mode, ``full_load_time_max`` and ``full_load_time_min`` of a flow
+  with an ``Investment`` ignored the TSAM weighting, so the limits only
+  counted each typical period once. They are now weighted the same way as
+  for flows with a fixed ``nominal_capacity``.
 * The investment costs in the ``Results`` now contain the ``offset`` only if the
   investment is made, and they are given for every capacity period.
 * The output of the `PiecewiseLinearConverter` was bounded by the function
