@@ -205,3 +205,108 @@ def test_investment_costs_dataframe(recwarn):
 
     assert isinstance(capex, pd.DataFrame)
     assert not capex.empty
+
+
+def _investment_cost_results(backup_costs, storage_investment, flow_kwargs):
+    es = solph.EnergySystem(
+        timeindex=pd.date_range("2025-01-01", periods=4, freq="h"),
+        infer_last_interval=False,
+    )
+    bus = solph.buses.Bus(label="bus")
+    backup = solph.components.Source(
+        label="backup",
+        outputs={bus: solph.flows.Flow(variable_costs=backup_costs)},
+    )
+    plant = solph.components.Source(
+        label="plant",
+        outputs={
+            bus: solph.flows.Flow(
+                nominal_capacity=solph.Investment(
+                    ep_costs=10, offset=100, nonconvex=True, maximum=50
+                ),
+                **flow_kwargs,
+            )
+        },
+    )
+    storage = solph.components.GenericStorage(
+        label="storage",
+        inputs={bus: solph.flows.Flow()},
+        outputs={bus: solph.flows.Flow()},
+        nominal_capacity=storage_investment,
+    )
+    demand = solph.components.Sink(
+        label="demand",
+        inputs={bus: solph.flows.Flow(nominal_capacity=1, fix=[1, 3, 3])},
+    )
+    es.add(bus, backup, plant, storage, demand)
+
+    results = solph.Model(es).solve(solver="highs")
+    with pytest.warns(ExperimentalFeatureWarning):
+        costs = results["investment_costs"]
+    return costs, (plant, bus), storage
+
+
+@pytest.mark.parametrize(
+    "flow_kwargs",
+    [{}, {"nonconvex": solph.NonConvex(), "minimum": 0.1}],
+    ids=["InvestmentFlowBlock", "InvestNonConvexFlowBlock"],
+)
+@pytest.mark.parametrize(
+    "storage_investment",
+    [
+        solph.Investment(ep_costs=1000),
+        solph.Investment(ep_costs=1000, offset=7, nonconvex=True, maximum=50),
+    ],
+    ids=["convex storage", "nonconvex storage"],
+)
+@pytest.mark.parametrize(
+    "backup_costs, plant_costs", [(1, 0), (1000, 100 + 10 * 3)]
+)
+def test_investment_costs_offset_only_if_invested(
+    backup_costs, plant_costs, storage_investment, flow_kwargs
+):
+    costs, plant_flow, storage = _investment_cost_results(
+        backup_costs, storage_investment, flow_kwargs
+    )
+
+    assert costs.shape == (1, 2)
+    assert costs[plant_flow].tolist() == pytest.approx([plant_costs])
+    assert costs[storage].tolist() == pytest.approx([0])
+
+
+def test_investment_costs_capacity_periods():
+    """Costs are given for every capacity period, not only for the first."""
+    timeindex = pd.date_range("2025-12-31 22:00", periods=5, freq="h")
+    es = solph.EnergySystem(
+        timeindex=timeindex,
+        investment_times=list(timeindex[[0, 2, 4]]),
+        infer_last_interval=False,
+    )
+    bus = solph.buses.Bus(label="bus")
+    plant = solph.components.Source(
+        label="plant",
+        outputs={
+            bus: solph.flows.Flow(
+                nominal_capacity=solph.Investment(
+                    ep_costs=[20, 10],
+                    offset=[200, 100],
+                    nonconvex=True,
+                    maximum=50,
+                    lifetime=20,
+                )
+            )
+        },
+    )
+    demand = solph.components.Sink(
+        label="demand",
+        inputs={bus: solph.flows.Flow(nominal_capacity=1, fix=[0, 0, 3, 3])},
+    )
+    es.add(bus, plant, demand)
+
+    model = solph.Model(es)
+    results = model.solve(solver="highs")
+    with pytest.warns(ExperimentalFeatureWarning):
+        costs = results["investment_costs"]
+
+    assert costs.index.equals(results["invest"].index)
+    assert costs.to_numpy().sum() == pytest.approx(model.objective())
