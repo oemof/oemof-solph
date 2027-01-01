@@ -33,6 +33,10 @@ Bug fixes
   length of the time step (#1377).
 * Accept time series with more than 256 time steps as conversion factors of
   the `VariableSplitConverter`.
+* The output of the `PiecewiseLinearConverter` was bounded by the function
+  values at the smallest and largest breakpoint, which made models with a
+  non-monotonic conversion function infeasible. It is now bounded by the
+  smallest and largest function value at any breakpoint.
 
 Other changes
 #############
@@ -48,6 +52,7 @@ Contributors
 * Kirill Morozov
 * Reeju Bhattacherji
 * Sid3548
+* Dylan Pulver
 
 Acknowledgements
 ################

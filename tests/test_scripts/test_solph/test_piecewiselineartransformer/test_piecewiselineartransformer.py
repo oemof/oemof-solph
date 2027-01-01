@@ -123,9 +123,7 @@ def test_pwltf_non_monotonic_conversion_function():
         solph.components.experimental.PiecewiseLinearConverter(
             label="pwltf",
             inputs={
-                b_gas: solph.flows.Flow(
-                    nominal_capacity=100, variable_costs=1
-                )
+                b_gas: solph.flows.Flow(nominal_capacity=100, variable_costs=1)
             },
             outputs={b_el: solph.flows.Flow()},
             in_breakpoints=[0, 25, 50, 75, 100],
