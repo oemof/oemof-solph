@@ -57,8 +57,8 @@ class PiecewiseLinearConverter(Node):
     >>> b_gas = solph.buses.Bus(label='biogas')
     >>> b_el = solph.buses.Bus(label='electricity')
 
-    >>> pwltf = solph.components.experimental.PiecewiseLinearConverter(
-    ...    label='pwltf',
+    >>> pwlc = solph.components.experimental.PiecewiseLinearConverter(
+    ...    label='pwlc',
     ...    inputs={b_gas: solph.flows.Flow(
     ...    nominal_capacity=100,
     ...    variable_costs=1)},
@@ -67,7 +67,7 @@ class PiecewiseLinearConverter(Node):
     ...    conversion_function=lambda x: x**2,
     ...    pw_repn='CC')
 
-    >>> type(pwltf)
+    >>> type(pwlc)
     <class 'oemof.solph.components.experimental._piecewise_linear_converter.\
 PiecewiseLinearConverter'>
     """
@@ -137,7 +137,7 @@ class PiecewiseLinearConverterBlock(ScalarBlock):
             List of
             oemof.solph.components.experimental.PiecewiseLinearConverter
             objects for which the relation of inputs and outputs is created
-            e.g. group = [pwltf1, pwltf2, pwltf3, ...].
+            e.g. group = [pwlc1, pwlc2, pwlc3, ...].
 
         """
         if group is None:

@@ -16,13 +16,12 @@ import pandas as pd
 import oemof.solph as solph
 from oemof.solph import EnergySystem
 from oemof.solph import Model
-from oemof.solph import processing
 from oemof.solph.buses import Bus
 from oemof.solph.components import Sink
 from oemof.solph.flows import Flow
 
 
-def test_pwltf():
+def test_pwlc():
     # Set timeindex and create data
     periods = 20
     datetimeindex = pd.date_range("1/1/2019", periods=periods, freq="h")
@@ -49,8 +48,8 @@ def test_pwltf():
     in_breakpoints = np.arange(0, 110, 25)
 
     # Create and add PiecewiseLinearConverter
-    pwltf = solph.components.experimental.PiecewiseLinearConverter(
-        label="pwltf",
+    pwlc = solph.components.experimental.PiecewiseLinearConverter(
+        label="pwlc",
         inputs={
             b_gas: solph.flows.Flow(nominal_capacity=100, variable_costs=1)
         },
@@ -60,22 +59,12 @@ def test_pwltf():
         pw_repn="CC",
     )
 
-    energysystem.add(pwltf)
+    energysystem.add(pwlc)
 
     # Create and solve the optimization model
     optimization_model = Model(energysystem)
-    optimization_model.solve(solver="cbc")
-
-    # Get results
-    results = processing.results(
-        optimization_model, remove_last_time_point=True
-    )
-    string_results = processing.convert_keys_to_strings(results)
-    sequences = {k: v["sequences"] for k, v in string_results.items()}
-    df = pd.concat(sequences, axis=1)
-    df[("efficiency", None, None)] = df[("pwltf", "electricity")].divide(
-        df[("biogas", "pwltf")]
-    )
+    results = optimization_model.solve(solver="cbc")
+    flow = results["flow"]
 
     # Test: Compare results with piecewise linearized function
     def linearized_func(func, x_break, x):
@@ -96,13 +85,13 @@ def test_pwltf():
         return np.piecewise(x, condlist, funclist)
 
     production_expected = linearized_func(
-        conv_func, in_breakpoints, df[("biogas", "pwltf")]["flow"].values
+        conv_func, in_breakpoints, flow[(b_gas, pwlc)].values
     )
-    production_modeled = df[("pwltf", "electricity")]["flow"].values
+    production_modeled = flow[(pwlc, b_el)].values
     assert np.allclose(production_modeled, production_expected)
 
 
-def test_pwltf_non_monotonic_conversion_function():
+def test_pwlc_non_monotonic_conversion_function():
     # The output peaks inside the breakpoint range, at f(50) = 25, while
     # f(0) = f(100) = 0.
     periods = 3
@@ -113,6 +102,16 @@ def test_pwltf_non_monotonic_conversion_function():
     b_gas = Bus(label="biogas", balanced=False)
     b_el = Bus(label="electricity")
     demand = [10, 20, 25]
+    pwlc = solph.components.experimental.PiecewiseLinearConverter(
+        label="pwlc",
+        inputs={
+            b_gas: solph.flows.Flow(nominal_capacity=100, variable_costs=1)
+        },
+        outputs={b_el: solph.flows.Flow()},
+        in_breakpoints=[0, 25, 50, 75, 100],
+        conversion_function=lambda x: x * (100 - x) / 100,
+        pw_repn="CC",
+    )
     energysystem.add(
         b_gas,
         b_el,
@@ -120,27 +119,13 @@ def test_pwltf_non_monotonic_conversion_function():
             label="demand",
             inputs={b_el: Flow(nominal_capacity=1, fix=demand)},
         ),
-        solph.components.experimental.PiecewiseLinearConverter(
-            label="pwltf",
-            inputs={
-                b_gas: solph.flows.Flow(nominal_capacity=100, variable_costs=1)
-            },
-            outputs={b_el: solph.flows.Flow()},
-            in_breakpoints=[0, 25, 50, 75, 100],
-            conversion_function=lambda x: x * (100 - x) / 100,
-            pw_repn="CC",
-        ),
+        pwlc,
     )
 
     optimization_model = Model(energysystem)
-    optimization_model.solve(solver="cbc")
+    results = optimization_model.solve(solver="cbc")
+    flow = results["flow"]
 
-    results = processing.results(
-        optimization_model, remove_last_time_point=True
-    )
-    string_results = processing.convert_keys_to_strings(results)
-    production = string_results[("pwltf", "electricity")]["sequences"]
-    assert np.allclose(production["flow"].values, demand)
-    consumption = string_results[("biogas", "pwltf")]["sequences"]
+    assert np.allclose(flow[(pwlc, b_el)].values, demand)
     # The cheapest input lies on the rising side of the function.
-    assert np.allclose(consumption["flow"].values, [40 / 3, 30, 50])
+    assert np.allclose(flow[(b_gas, pwlc)].values, [40 / 3, 30, 50])
