@@ -100,3 +100,49 @@ def test_pwltf():
     )
     production_modeled = df[("pwltf", "electricity")]["flow"].values
     assert np.allclose(production_modeled, production_expected)
+
+
+def test_pwltf_non_monotonic_conversion_function():
+    # The output peaks inside the breakpoint range, at f(50) = 25, while
+    # f(0) = f(100) = 0.
+    periods = 3
+    energysystem = EnergySystem(
+        timeindex=pd.date_range("1/1/2019", periods=periods, freq="h"),
+        infer_last_interval=True,
+    )
+    b_gas = Bus(label="biogas", balanced=False)
+    b_el = Bus(label="electricity")
+    demand = [10, 20, 25]
+    energysystem.add(
+        b_gas,
+        b_el,
+        Sink(
+            label="demand",
+            inputs={b_el: Flow(nominal_capacity=1, fix=demand)},
+        ),
+        solph.components.experimental.PiecewiseLinearConverter(
+            label="pwltf",
+            inputs={
+                b_gas: solph.flows.Flow(
+                    nominal_capacity=100, variable_costs=1
+                )
+            },
+            outputs={b_el: solph.flows.Flow()},
+            in_breakpoints=[0, 25, 50, 75, 100],
+            conversion_function=lambda x: x * (100 - x) / 100,
+            pw_repn="CC",
+        ),
+    )
+
+    optimization_model = Model(energysystem)
+    optimization_model.solve(solver="cbc")
+
+    results = processing.results(
+        optimization_model, remove_last_time_point=True
+    )
+    string_results = processing.convert_keys_to_strings(results)
+    production = string_results[("pwltf", "electricity")]["sequences"]
+    assert np.allclose(production["flow"].values, demand)
+    consumption = string_results[("biogas", "pwltf")]["sequences"]
+    # The cheapest input lies on the rising side of the function.
+    assert np.allclose(consumption["flow"].values, [40 / 3, 30, 50])
