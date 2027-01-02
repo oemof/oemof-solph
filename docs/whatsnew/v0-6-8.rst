@@ -47,6 +47,9 @@ Bug fixes
   values at the smallest and largest breakpoint, which made models with a
   non-monotonic conversion function infeasible. It is now bounded by the
   smallest and largest function value at any breakpoint.
+* `VariableSplitConverter` did not reject two states that are equal in
+  some time steps if the first secondary conversion factor was a scalar,
+  and it raised an error for numpy arrays and pandas Series in that case.
 
 Other changes
 #############

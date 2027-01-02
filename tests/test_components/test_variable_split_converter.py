@@ -306,6 +306,21 @@ class TestVariableSplitConverterInit:
                 },
             )
 
+    @pytest.mark.parametrize("to_series", [list, np.array, pd.Series])
+    def test_equal_sequence_states_raise_after_scalar(self, buses, to_series):
+        bgas, bel, bth = buses
+        with pytest.raises(ValueError, match="not okay"):
+            VariableSplitConverter(
+                label="chp",
+                inputs={bgas: solph.flows.Flow()},
+                outputs={bel: solph.flows.Flow(), bth: solph.flows.Flow()},
+                conversion_factors={bel: 0.30, bth: to_series([0.50, 0.45])},
+                conversion_factors_secondary_state={
+                    bel: 0.48,
+                    bth: to_series([0.50, 0.10]),
+                },
+            )
+
     def test_equal_sequence_states_allowed_with_flag(self, buses):
         bgas, bel, bth = buses
         converter = VariableSplitConverter(
