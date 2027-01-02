@@ -16,6 +16,7 @@ SPDX-License-Identifier: MIT
 """
 
 import logging
+import math
 import warnings
 from dataclasses import dataclass
 from logging import getLogger
@@ -738,10 +739,25 @@ class Model(po.ConcreteModel):
         optimal = (
             status == SolverStatus.ok and tc == TerminationCondition.optimal
         )
+        is_mip = any(
+            v.is_integer() or v.is_binary()
+            for v in self.component_data_objects(po.Var, active=True)
+        )
         msg = getattr(self.solver_return.Solver, "Message", None)
         wt = getattr(self.solver_return.Solver, "Time", None)
         bfo = getattr(self.solver_return.Problem[0], "Upper_bound", None)
         bob = getattr(self.solver_return.Problem[0], "Lower_bound", None)
+        # appsi sets bob to inf or -inf if the solver does not report a value
+        if (
+            optimal
+            and not is_mip  # MIP report 'optimal' if allowed mipgap is reached
+            and bfo is not None
+            and math.isfinite(bfo)
+            and bob is not None
+            and not math.isfinite(bob)
+        ):
+            bob = bfo  # replicates SolverFactory behavior
+            self.solver_return.best_objective_bound = bob
         if bfo not in (None, 0) and bob is not None:
             gap = abs(bfo - bob) / abs(bfo)
         else:
