@@ -27,13 +27,16 @@ include = [
     "src/",
     "tests/",
     "tutorials/",
-    ".bumpversion.cfg",
     ".coveragerc",
     ".editorconfig",
+    ".mailmap",
     ".pep8speaks.yml",
     ".readthedocs.yaml",
 ]
-exclude = ["docs/_build", "*.lp"]
+exclude = [
+    "docs/_build",
+    "*.lp",
+]
 
 [project]
 name = "oemof.solph"
