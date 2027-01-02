@@ -65,5 +65,9 @@ Contributors
 * Asadullah Maliyawala
 * Dylan Pulver
 
+* Patrik Schönfeldt
+* Geert Petrin
+* maoji-y
+
 Acknowledgements
 ################

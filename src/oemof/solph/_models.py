@@ -16,14 +16,19 @@ SPDX-License-Identifier: MIT
 """
 
 import logging
+import math
 import warnings
 from dataclasses import dataclass
 from logging import getLogger
+from typing import ClassVar
+from typing import Literal
 
 import pandas as pd
 from pyomo import environ as po
 from pyomo.contrib import appsi
 from pyomo.opt import SolverFactory
+from pyomo.opt import SolverStatus
+from pyomo.opt import TerminationCondition
 
 from oemof.solph import EnergySystem
 from oemof.solph import processing
@@ -36,6 +41,7 @@ from oemof.solph.flows._investment_flow_block import InvestmentFlowBlock
 from oemof.solph.flows._non_convex_flow_block import NonConvexFlowBlock
 from oemof.solph.flows._simple_flow_block import SimpleFlowBlock
 
+from ._helpers import legacy_solver_results_from_appsi
 from ._results import Results
 
 
@@ -62,7 +68,8 @@ class SolverResults:
     wallclock_time : float | None
         Wall-clock time the solver took to solve the problem in seconds.
     objective : float | None
-        Objective function value of the solution.
+        Objective function value of the solution. Represents the optimal value
+        only if ``optimal`` is ``True``.
     solver : str
         Name of the solver used (e.g. ``"cbc"``, ``"highs"``).
     gap : float | None
@@ -116,6 +123,8 @@ class Model(po.ConcreteModel):
         Store the dual variables of the model if pyomo suffix is set to IMPORT
     rc : `pyomo.core.base.suffix.Suffix` or None
         Store the reduced costs of the model if pyomo suffix is set to IMPORT
+    interface : Literal["auto", "appsi", "solverfactory"]
+        Pyomo interface to communicate with the solver
 
 
     **The following basic sets are created**:
@@ -155,6 +164,16 @@ class Model(po.ConcreteModel):
         NonConvexFlowBlock,
         InvestNonConvexFlowBlock,
     ]
+
+    _APPSI_SOLVERS: ClassVar[dict] = {
+        "cbc": (appsi.solvers.Cbc, "cbc_options"),
+        "cplex": (appsi.solvers.Cplex, "cplex_options"),
+        "gurobi": (appsi.solvers.Gurobi, "gurobi_options"),
+        "highs": (appsi.solvers.Highs, "highs_options"),
+        "ipopt": (appsi.solvers.Ipopt, "ipopt_options"),
+        "maingo": (appsi.solvers.MAiNGO, "maingo_options"),
+        "wntr": (appsi.solvers.Wntr, "wntr_options"),
+    }
 
     def __init__(
         self,
@@ -214,6 +233,7 @@ class Model(po.ConcreteModel):
             self._construct()
         self._solver_results = None
         self.solver_return = None
+        self.interface = None
 
     @property
     def solver_results(self):
@@ -485,69 +505,225 @@ class Model(po.ConcreteModel):
         )
         return processing.results(self)
 
-    def _solve_highs(self, solver, cmdline_options=None, solve_kwargs=None):
-        opt = appsi.solvers.Highs()
+    def _solve_appsi(
+        self,
+        solver: str = "cbc",
+        solve_kwargs: None | dict = None,
+        cmdline_options: None | dict = None,
+        **kwargs,
+    ) -> SolverResults:
+        """Solve the model with a Pyomo APPSI solver.
+
+        Parameters
+        ----------
+        solver : str
+            Name of the solver registered with APPSI. Defaults to "cbc" (not a
+            recommendation).
+        solve_kwargs : dict (optional)
+            Keyword arguments forwarded to the ``appsi`` interface. Controls
+            the behavior of pyomos solver interface. See
+            ``pyomo.contrib.appsi.base.SolverConfig`` for a list of accepted
+            key-value pairs. Additional keywords are supported for backward
+            compatibility with pyomos `SolverFactory`.
+        cmdline_options : dict (optional)
+            Keyword arguments forwarded to the solvers command-line interface
+            (solver specific). Controls the behavior of the selected solver.
+            E.g. {"mipgap": 0.01} results in "--mipgap 0.01".
+        solver_options : str (optional)
+            Name of the solver classes attribute that receives
+            ``cmdline_options`` (i.e. ``cbc_options`` for solver ``cbc``s
+            ``cbc.cbc_options``).
+
+
+        Returns
+        -------
+        solver_info: SolverResult
+            Returns a ``SolverResults`` object holding information about the
+            solution found by the solver. For unfeasible and unbounded models
+            the contained information can be erroneous.
+        """
+        # map legacy SolverFactory kwargs to APPSI config attributes
+        KWARG_TO_CONFIG = {
+            "tee": "stream_solver",
+            "timelimit": "time_limit",
+            "load_solutions": "load_solution",
+        }
+
+        if solve_kwargs is None:
+            solve_kwargs = {}
+        if cmdline_options is None:
+            cmdline_options = {}
+
+        if solver in self._APPSI_SOLVERS:
+            solver_class = self._APPSI_SOLVERS[solver][0]
+            solver_options = (
+                kwargs.get("solver_options") or self._APPSI_SOLVERS[solver][1]
+            )
+        else:
+            # handle unknown solvers specified by user
+            # TODO: If pyomo supports getting the solver_options name directly,
+            # the string insertion could be replaced.
+            solver_class = getattr(appsi.solvers, solver)
+            solver_options = kwargs.get(
+                "solver_options", f"{solver.lower()}_options"
+            )
+        opt = solver_class()
+
+        for k, v in solve_kwargs.items():
+            if k in KWARG_TO_CONFIG:
+                msg = (
+                    f"Keyword argument '{k}' was set in ``Model.solve``s "
+                    f"``solve_kwargs`` but is deprecated for the APPSI "
+                    f"interface. The APPSI interface uses "
+                    f"'{KWARG_TO_CONFIG[k]}' instead."
+                )
+                warnings.warn(msg, DeprecationWarning)
+                setattr(opt.config, KWARG_TO_CONFIG[k], v)
+            else:
+                setattr(opt.config, k, v)
+
+        # for consistency nonoptimal solutions are handled in solve function
         opt.config.load_solution = False
 
-        if solve_kwargs.get("tee"):
-            opt.config.stream_solver = True
-
-        opt.highs_options = cmdline_options
+        # set cmdline_options if dict is non-empty
+        if cmdline_options:
+            setattr(opt, solver_options, cmdline_options)
 
         self.solver_return = opt.solve(self)
-        tc = self.solver_return.termination_condition
 
+        tc = self.solver_return.termination_condition
         optimal = tc == appsi.base.TerminationCondition.optimal
 
+        # load result vars only if optimal or feasible solution is found
         if optimal or self.solver_return.best_feasible_objective is not None:
             self.solver_return.solution_loader.load_vars()
+
+        is_mip = any(
+            v.is_integer() or v.is_binary()
+            for v in self.component_data_objects(po.Var, active=True)
+        )
+
+        # appsi does not auto-populate self.dual and self.rc
+        # TODO: Write test for dual handling for different solvers
+        #       They all seem to react differently, especially if a non-optimal
+        #       but feasible solution is found.
         if self.dual is not None:
+            self.dual.clear()  # could contain values from previous runs
             try:
                 duals = opt.get_duals()
                 for c, v in duals.items():
                     self.dual[c] = v
             except RuntimeError:
                 warnings.warn(
-                    "Could not extract dual variables from HiGHS. This "
-                    "typically happens for MIP models, where duals are not "
-                    "well-defined.",
+                    f"Could not extract dual variables from {solver}. "
+                    "This typically happens for one of the three "
+                    "following reasons:\n\t1) The model is a MIP model, "
+                    "where duals are not well-defined.\n\t2) The "
+                    "specified solver does not support the extraction "
+                    "of dual variables values.\n\t3) The solver could "
+                    "only find a feasible but non-optimal solution and "
+                    "does not support extraction of the dual variables "
+                    "values for such solutions.",
                     UserWarning,
                 )
-
+        # TODO: Write test for dual handling for different solvers
+        #       They all react differently, especially if a non-optimal
+        #       but feasible solution is found.
         if self.rc is not None:
+            self.rc.clear()  # could contain values from previous runs
             try:
                 reduced_costs = opt.get_reduced_costs()
-                for v_, val in reduced_costs.items():
-                    self.rc[v_] = val
+                for var, rc_val in reduced_costs.items():
+                    self.rc[var] = rc_val
             except RuntimeError:
                 warnings.warn(
-                    "Could not extract reduced costs from HiGHS. This "
-                    "typically happens for MIP models, where reduced costs "
-                    "are not well-defined.",
+                    f"Could not extract reduced costs from {solver}. "
+                    "This typically happens for one of the three "
+                    "following reasons:\n\t1) The model is a MIP model, "
+                    "where reduced costs are not well-defined.\n\t2) The "
+                    "specified solver does not support the extraction of "
+                    "reduced costs.\n\t3) The solver could only find a "
+                    "feasible but non-optimal solution and does not "
+                    "support extraction of the reduced costs for such "
+                    "solutions.",
                     UserWarning,
                 )
-
-        bfo = self.solver_return.best_feasible_objective
-        bob = self.solver_return.best_objective_bound
+        try:
+            objective = po.value(self.objective)
+        except ValueError:
+            objective = None
+        msg = getattr(self.solver_return, "Message", None)
+        wt = getattr(self.solver_return, "wallclock_time", None)
+        bfo = getattr(self.solver_return, "best_feasible_objective", None)
+        bob = getattr(self.solver_return, "best_objective_bound", None)
+        # appsi sets bob to inf or -inf if solver doesn't return a value.
+        if (
+            optimal
+            and not is_mip  # MIP report optimal if specified MIPGap is reached
+            and bfo is not None
+            and math.isfinite(bfo)
+            and bob is not None
+            and not math.isfinite(bob)
+        ):
+            bob = bfo  # replicates SolverFactory behavior
+            self.solver_return.best_objective_bound = bob
         if bfo not in (None, 0) and bob is not None:
             gap = abs(bfo - bob) / abs(bfo)
         else:
             gap = None
 
         return SolverResults(
-            objective=bfo,
-            solver=solver,
             optimal=optimal,
-            termination_condition=tc.name,
             status=tc.value,
-            wallclock_time=self.solver_return.wallclock_time,
-            best_objective_bound=bob,
-            best_feasible_objective=bfo,
+            termination_condition=tc.name,
+            message=msg,
+            wallclock_time=wt,
+            objective=objective,
+            solver=solver,
             gap=gap,
-            message=f"Problem solved using '{solver}' with appsi-API of Pyomo",
+            best_feasible_objective=bfo,
+            best_objective_bound=bob,
         )
 
-    def _solve_factory(self, solver, solver_io, solve_kwargs, cmdline_options):
+    def _solve_factory(
+        self,
+        solver: str = "cbc",
+        solve_kwargs: None | dict = None,
+        cmdline_options: None | dict = None,
+        **kwargs,
+    ) -> SolverResults:
+        """Solve the model with Pyomo's ``SolverFactory`` interface.
+
+        Parameters
+        ----------
+        solver : str
+            Name of the solver registered with ``SolverFactory``.
+        solve_kwargs : dict
+            Keyword arguments forwarded to the ``solve`` method of
+            ``SolverFactory``. Controls the behavior of pyomos
+            ``SolverFactory``. See ``pyomo.opt.base.solvers.OptSolver._presolve
+            for a list of supported key-value pairs.
+        cmdline_options : dict
+            Keyword arguments forwarded to the solvers command-line interface
+            (solver specific).Controls the behavior of the selected solver.
+            E.g. {"mipgap":0.01} results in "--mipgap 0.01".
+        solver_io : str (optional)
+            Solver interface or file format passed to ``SolverFactory``.
+            Defaults to "lp".
+
+        Returns
+        -------
+        solver_info: SolverResult
+            Returns a ``SolverResults`` object holding information about the
+            solution found by the solver. For unfeasible and unbounded models
+            the contained information can be erroneous.
+        """
+        if solve_kwargs is None:
+            solve_kwargs = {}
+        if cmdline_options is None:
+            cmdline_options = {}
+        solver_io = kwargs.get("solver_io") or "lp"
+
         opt = SolverFactory(solver, solver_io=solver_io)
 
         # set command line options
@@ -555,13 +731,29 @@ class Model(po.ConcreteModel):
         for k in cmdline_options:
             options[k] = cmdline_options[k]
 
-        solve_kwargs = dict(solve_kwargs)
-        solve_kwargs["suffixes"] = ["dual", "rc"]
+        # pyomo suffixes must be set for duals or rc extraction from solver
+        # TODO: write test for suffix setting and self.dual / self.rc bhvr
+        if "suffixes" in solve_kwargs and not isinstance(
+            solve_kwargs["suffixes"], list
+        ):
+            msg = "'solve_kwargs['suffixes']' must be of type 'list'."
+            raise ValueError(msg)
+        elif "suffixes" not in solve_kwargs:
+            solve_kwargs["suffixes"] = []
+
+        if self.dual is not None:
+            solve_kwargs["suffixes"].append("dual")
+
+        if self.rc is not None:
+            solve_kwargs["suffixes"].append("rc")
 
         self.solver_return = opt.solve(self, **solve_kwargs)
 
         status = self.solver_return.Solver.Status
         tc = self.solver_return.Solver.Termination_condition
+        optimal = (
+            status == SolverStatus.ok and tc == TerminationCondition.optimal
+        )
         msg = getattr(self.solver_return.Solver, "Message", None)
         wt = getattr(self.solver_return.Solver, "Time", None)
         bfo = getattr(self.solver_return.Problem[0], "Upper_bound", None)
@@ -576,51 +768,129 @@ class Model(po.ConcreteModel):
             objective = None
 
         return SolverResults(
-            optimal=status == "ok" and tc == "optimal",
-            solver=solver,
-            objective=objective,
-            termination_condition=tc.name,
-            status=status.name,
+            optimal=optimal,
+            status=str(status),
+            termination_condition=str(tc),
+            message=msg,
             wallclock_time=wt,
+            objective=objective,
+            solver=solver,
             best_feasible_objective=bfo,
             best_objective_bound=bob,
             gap=gap,
-            message=msg,
         )
+
+    def _set_solver_interface(
+        self, solver: str, interface: Literal["auto", "appsi", "solverfactory"]
+    ) -> None:
+        """
+        Set the correct solver interface (``appsi`` or ``SolverFactory``) based
+        on ``solver`` and ``interface`` selection.
+
+        Parameters
+        ----------
+        solver : str
+            The name of the solver.
+        interface : str
+            The name of the interface. Can be one of "auto", "appsi" or
+            "solverfactory".
+        """
+        if interface == "auto":
+            if solver in self._APPSI_SOLVERS:
+                self.interface = "appsi"
+                msg = (
+                    f"Solver interface 'appsi' selected by default for "
+                    f"solver '{solver}'."
+                )
+            else:
+                self.interface = "solverfactory"
+                msg = (
+                    "Solver interface 'appsi' is not supported for solver "
+                    f"'{solver}'. Using pyomos 'SolverFactory' as fallback."
+                )
+            logging.info(msg)
+
+        elif interface == "appsi":
+            if solver not in self._APPSI_SOLVERS:
+                msg = (
+                    f"Solver '{solver}' is not officially supported by 'appsi'"
+                    f" interface. A generic implementation is tested. If this"
+                    f" fails, set the interface to 'auto'/'solverfactory', or"
+                    f" use a different solver."
+                )
+                warnings.warn(msg, UserWarning)
+            self.interface = "appsi"
+        elif interface == "solverfactory":
+            # simplifies depreciation of solver factory later on this way
+            self.interface = "solverfactory"
+        else:
+            msg = (
+                f"Solver interface '{interface}' is not supported. "
+                f"Please use one of 'appsi', 'solverfactory' or 'auto'."
+            )
+            raise ValueError(msg)
 
     def solve(
         self,
-        solver="cbc",
-        solver_io="lp",
-        allow_nonoptimal=False,
-        duals=False,
-        solve_kwargs=None,
-        cmdline_options=None,
-    ):
+        solver: str = "cbc",
+        interface: Literal["auto", "appsi", "solverfactory"] = "auto",
+        allow_nonoptimal: bool = False,
+        duals: bool = False,
+        solve_kwargs: None | dict = None,
+        cmdline_options: None | dict = None,
+        solver_io: str | None = None,
+        solver_options: str | None = None,
+    ) -> Results | dict:
         r"""Takes care of communication with solver to solve the model.
 
         Parameters
         ----------
         solver : string
-            solver to be used e.g. "cbc", "glpk", "gurobi", "cplex"
-        solver_io : string
-            pyomo solver interface file format: "lp", "python", "nl", etc.
+            solver to be used e.g. "cbc", "glpk", "gurobi", "cplex".
+            Defaults to "cbc" (not a recommendation).
+        interface : Literal["auto", "appsi", "solverfactory"]
+            interface to use between pyomo and the solver ("auto",
+            "solverfactory", "appsi").
         allow_nonoptimal : bool
-            False: If no optimal solution is found, an error will be risen.
-            True: If no optimal solution is found, there will be a warning.
+            False: Raises error if no optimal solution is found.
+            True: Raises warning if no optimal solution is found.
             This is an option for experts. There will be no results in case
             no optimum is found.
         duals : bool
             Receive dual variables and reduced cost.
         solve_kwargs : dict
-            Other arguments for the pyomo.opt.SolverFactory.solve() method
-            Example : {"tee":True}
+            Additional arguments for the solver's ``solve`` method, e.g.
+            ``{"tee": True}``. APPSI solvers currently use ``tee`` to enable
+            solver output; other arguments are forwarded by the
+            ``SolverFactory`` path.
         cmdline_options : dict
-            Dictionary with command line options for solver e.g.
-            {"mipgap":"0.01"} results in "--mipgap 0.01"
-            \{"interior":" "} results in "--interior"
-            \Gurobi solver takes numeric parameter values such as
-            {"method": 2}
+            Solver-specific options. APPSI solvers receive these through
+            their options attribute; ``SolverFactory`` solvers receive them
+            through their ``options`` mapping. For example,
+            ``{"mipgap": 0.01}`` sets a MIP gap, while Gurobi accepts numeric
+            parameters such as ``{"method": 2}``.
+        solver_io : string
+            File format for communication between pyomo and selected solver (
+            "lp", "python", "nl", etc.). Only relevant if `interface` is
+            `solverfactory` or `auto` with a solver that defaults to pyomos
+            `SolverFactory`. Defaults to "lp".
+        solver_options : str
+            Name of the solver attribute that receives ``cmdline_options`` (
+            e.g. "cbc_options" for solver `cbc`).
+            Only relevant if pyomos `appsi` interface is used.
+
+        Returns
+        -------
+        Results or dict
+            An optimal solve returns a ``SolverResults`` object. If
+            ``allow_nonoptimal=True`` and the solver is non-optimal, a warning
+            is issued and the solvers metadata is returned instead.
+
+        Raises
+        ------
+        RuntimeError
+            If the solver does not return an optimal solution and
+            ``allow_nonoptimal`` is false.
         """
         if solve_kwargs is None:
             solve_kwargs = {}
@@ -629,31 +899,36 @@ class Model(po.ConcreteModel):
         if duals:
             self._receive_duals()
 
-        if solver == "highs":
-            solver_info = self._solve_highs(
+        self._set_solver_interface(solver=solver, interface=interface)
+
+        if self.interface == "appsi":
+            solver_info = self._solve_appsi(
+                solver=solver,
                 solve_kwargs=solve_kwargs,
                 cmdline_options=cmdline_options,
-                solver=solver,
+                solver_io=solver_io,
+                solver_options=solver_options,
             )
         else:
             solver_info = self._solve_factory(
                 solver=solver,
-                solver_io=solver_io,
                 solve_kwargs=solve_kwargs,
                 cmdline_options=cmdline_options,
+                solver_io=solver_io,
+                solver_options=solver_options,
             )
 
-        # The solver_results attribute is deprecated and will be removed in
-        # future versions To access the original solver return use
-        # Model.solver_return
-        if solver_info.solver == "highs":
-            self._solver_results = self.solver_return.__dict__
+        # TODO: Move this into previous if/else
+        if self.interface == "appsi":
+            self._solver_results = legacy_solver_results_from_appsi(
+                self.solver_return
+            )
         else:
             self._solver_results = self.solver_return
 
         # --- BEGIN: To be removed for versions >= v0.7 ---
         # EnergySystem.results is not defined in oemof.network but only added
-        # at runtime. Thus, we also implement depreciation here.
+        # at runtime. Thus, we also implement deprecation here.
         self.es._results = self._solver_results
 
         def results(self):
@@ -664,7 +939,10 @@ class Model(po.ConcreteModel):
             )
             return self._results
 
-        EnergySystem.results = property(results)
+        # Only add the property if it hasn't been added already
+        # (to avoid issues with multiple solve() calls)
+        if not isinstance(getattr(EnergySystem, "results", None), property):
+            EnergySystem.results = property(results)
         # --- END ---
 
         if solver_info.optimal:
@@ -678,7 +956,6 @@ class Model(po.ConcreteModel):
                 f"       - termination condition: "
                 f"{solver_info.termination_condition}"
             )
-
             if allow_nonoptimal:
                 warnings.warn(msg, UserWarning)
             else:
@@ -690,6 +967,7 @@ class Model(po.ConcreteModel):
 
     def relax_problem(self):
         """Relaxes integer variables to reals of optimization model self."""
+        # TODO: make this differentiate between 'appsi' and 'solverfactory'
         po.TransformationFactory("core.relax_integer_vars").apply_to(self)
         return self
 
