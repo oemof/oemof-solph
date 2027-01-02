@@ -16,9 +16,24 @@ The tutorial is set up in three main steps:
 3. Introducing a minimal load constraint to the heat production units
 
 Each section contains a step by step explanation of how the district heating supply
-system is build using oemof.solph. Additionally, the repository contains a fully
+system is built using oemof.solph. Additionally, the repository contains a fully
 functional Python file of all three main steps for you to execute yourself or
 modify and play around with.
+
+.. note::
+
+    Each example solves a full year of hourly dispatch at once. The model knows
+    the entire heat demand and price time series when choosing how to operate
+    the system and, in Steps 2 and 3, what capacities to install. This is the
+    **perfect foresight** assumption.
+
+    In Step 2, the model can charge the thermal storage ahead of a demand peak
+    and use it to cover demand above the combined output of the boiler and
+    heat pump. With shorter or less accurate forecasts, an operator may miss
+    the opportunity to charge in time. To assess the proposed capacities under
+    those conditions, simulate dispatch over a rolling horizon with the
+    forecasts available at each decision and carry the storage level forward
+    between windows.
 
 Step 1: Status-Quo system
 -------------------------
@@ -41,7 +56,7 @@ supply systems, which in our simple example only contains a single gas boiler.
     Structure of the heating supplier's portfolio
 
 But before we start modeling the energy system, we should give some thought about
-what kind of input data we need for the simulation.Maybe the first that comes to 
+what kind of input data we need for the simulation. Maybe the first that comes to 
 mind is the heat demand our system should supply.
 As the demand varies throughout the seasons, it makes sense to simulate a full
 year. Typically, this is done with an hourly time resolution. Furthermore, we have
@@ -59,7 +74,7 @@ CSV file containing our time series input data. In this case, it includes the ho
 heat demand and gas prices. The first column however contains the time index we make
 sure to be properly parsed. Generally, it is also recommended to use a parameter
 file (e.g. in the JSON format) for the constant input data, but in a small example
-like this, we opt to writing those values directly into the code.
+like this, we opt to write those values directly into the code.
 
 .. literalinclude:: /../tutorials/introductory/district_heating_supply/district_heating_supply_1.py
     :language: python
@@ -67,7 +82,7 @@ like this, we opt to writing those values directly into the code.
     :end-before: [sec_1_end]
 
 Now we can begin the modeling process of our district heating supply system. Every
-oemof.solph model starts be creating (also called "initializing") the ``EnergySystem``.
+oemof.solph model starts by creating (also called "initializing") the ``EnergySystem``.
 To create an instance of the :py:class:`solph.EnergySystem` class, we have to import the solph
 package at first. To enforce our simulation time period and resolution, we set its
 :py:attr:`timeindex` keyword argument to the index of the input DataFrame.
@@ -133,7 +148,7 @@ the gas boiler to the district heating supply system.
 
 FLOWCHART ENERGY SYSTEM
 
-As our system is complete for this step, its time to start the unit commitment
+As our system is complete for this step, it's time to start the unit commitment
 optimization. For that, we first have to create a :py:class:`solph.Model` instance
 from our ``district_heating_system``. Then we can use its :py:func:`solve` method
 to run the optimization. We decide to use the open source solver
@@ -161,7 +176,7 @@ boiler's heat production into the axes ``bar`` method.
     ``'gas boiler'`` and ``'heat network'`` nodes.
 
 Finally, we set a label to the bars to be plotted that corresponds to the
-unit's name. This is mostly anticipatory, as we will want to decern between
+unit's name. This is mostly anticipatory, as we will want to discern between
 different heat production units later in this tutorial. To improve the plots
 appearance, we add a legend in the upper right corner, grid lines along the
 horizontal axis and a fitting label for the same. Feel free to change the look
@@ -196,9 +211,9 @@ upfront invest cost :math:`C_\text{invest}` necessary to build the heat
 production units as well as the cost evoked via their operation
 :math:`C_\text{operation}` over the unit's assumed lifetime :math:`n`. These
 cost get reduced by any additional revenues :math:`R` generated besides its
-heat production. The total cash flow balance is then devided by the total heat
+heat production. The total cash flow balance is then divided by the total heat
 produced :math:`Q_\text{total}`. In order to make one-off investments
-comparable with the other periodically occuring values, the latter are
+comparable with the other periodically occurring values, the latter are
 multiplied with the Present Value Factor (:math:`PVF`, see equation
 :eq:`eq:PVF`). This yields the total cost necessary to produce one unit of heat
 by the heat supply system (not accounting for any additional cost for e.g. the
@@ -224,10 +239,10 @@ below.
 Now we'll begin computing the :math:`LCOH`. First of all, we need some cost
 data of a typical gas boiler. We assume specific invest cost of 50,000.00 €/MW,
 a nominal rated capacity of 20 MW and variable operation cost of 1.10 €/MWh.
-The invest cost can be calculate by multiplying the specific cost and capacity.
+The invest cost can be calculated by multiplying the specific cost and capacity.
 For all cost related to the gas boiler's operation, we multiply the variable
 cost with the total heat produced by the unit and add it to the sum of the
-hourly cost evoked by the purchase of natural gas. Finllay, we sum up the heat
+hourly cost evoked by the purchase of natural gas. Finally, we sum up the heat
 supplied to the heat sink and use the calculated values to compute the
 :math:`LCOH`, which are printed to the console with a value of 18.84 €/MWh.
 
@@ -386,7 +401,7 @@ flow, we pass the constant relation between their nominal flows and the
 storage's capacity to be optimized. The value of 1/24 is chosen so that the TES
 can be fully charged from an empty content within one day. Furthermore, we set
 the :py:attr:`balanced` parameter ``True`` in order to force the optimizer to
-recharge the TES back to its inital storage content at the end of the period.
+recharge the TES back to its initial storage content at the end of the period.
 Last of all, we define a constant relative loss factor of 0.001 per timestep or
 1/10 % per hour.
 
@@ -419,7 +434,7 @@ units. The latter are also displayed in :numref:`tab-caps-1`.
       - 6.0 MW
       - 98.6 MWh
 
-The results show that the gas boilers capacities is halfed, yet it stays the
+The results show that the gas boiler's capacity is halved, yet it stays the
 biggest heat production unit, with the heat pump being about 60% of the
 boiler's size. Interestingly, the heat production units are not large enough to
 supply the peak load on their own, but rather rely on the storage to support
@@ -461,7 +476,7 @@ The hourly storage content plot reinforces our assumptions about its usage
 within the district heating system. It is filled for peak load early in the
 year, then empty for a while until the summer demand makes it desirable again.
 This holds true for almost the rest of the year until it phases out again, with
-the exception of a peak load case in december.
+the exception of a peak load case in December.
 
 .. figure:: /_files/intro_tut_dhs_2_hourly_storage_content.svg
     :align: center
@@ -489,9 +504,9 @@ the ``helpers.py`` file like we did.
     :end-before: [sec_7_end]
 
 The calculation yields a :math:`LCOH` of 18.61 €/MWh, which is slightly cheaper
-then the one we got from only using the gas boiler in the step before. We
-ommited any ecological analysis or emission calculation to keep the tutorial
-concise, but it is self-evident that reducing gas boiler heat covarage in
+than the one we got from only using the gas boiler in the step before. We
+omitted any ecological analysis or emission calculation to keep the tutorial
+concise, but it is self-evident that reducing gas boiler heat coverage in
 favor of Power-to-Heat technologies has environmental benefits as well.
 
 .. admonition:: Learnings
@@ -548,7 +563,7 @@ than the peak load, so we decide on 999 MW.
 
 As these changes introduce mixed integer linear formulations, the CBC solver is
 taking longer to solve the optimization problem and may not reach optimality in
-a feasable time frame. We can reach a solution that is good enough for our
+a feasible time frame. We can reach a solution that is good enough for our
 standards by introducing the concept of an optimality tolerance or MIP Gap. It
 describes a relative tolerance to a known optimal objective value from a
 solution, that is small enough to tolerate to us. For example, we can decide
@@ -636,7 +651,7 @@ It shows even fewer obvious dissimilarities to the previous plot.
 As the :math:`LCOH` comes out only a few cents higher than before, we also
 don't spend too much time on economical analysis. Rather, let's have a look at
 the last constraint we want to add to our district heating system model. Up
-until now, we didn't impose any restriction on the amount of wast heat we could
+until now, we didn't impose any restriction on the amount of waste heat we could
 obtain from the source. In reality, often this isn't the case at all. If the
 heat comes from an industrial process, it likely runs as much as possible and
 oftentimes produces a constant rate of excess heat. Depending on agreements or
@@ -651,7 +666,7 @@ definition of the waste heat source and passing the amount to it.
 :py:attr:`fix` can also take a time series of values and is multiplied with the
 :py:attr:`nominal_capacity` elementwise to compute the amount supplied to the
 energy system in all time intervals. In this example, we'll do without
-considering any cost for the usage of waste heat, but feel free play around
+considering any cost for the usage of waste heat, but feel free to play around
 with that on your own.
 
 .. literalinclude:: /../tutorials/introductory/district_heating_supply/district_heating_supply_4.py
@@ -661,8 +676,8 @@ with that on your own.
 
 As this is the only change we'll perform, we can have a look at the results
 again. :numref:`tab-caps-3` shows the capacities, with the gas boiler coming
-out slightly larger again. The heat pump is excatly 3.5 MW, which you can
-ponder for a moment to why this occured. In contrast to the previous examples,
+out slightly larger again. The heat pump is exactly 3.5 MW, which you can
+ponder for a moment to why this occurred. In contrast to the previous examples,
 the heat storage is much larger and can work as more than just a daily buffer.
 
 .. list-table:: Optimized heat production unit capacities

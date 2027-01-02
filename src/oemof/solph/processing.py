@@ -16,17 +16,21 @@ SPDX-License-Identifier: MIT
 
 """
 
+from __future__ import annotations
+
 import itertools
 import numbers
 import operator
 import sys
+import warnings
 from collections import abc
 from itertools import groupby
-from typing import Dict
-from typing import Tuple
+from typing import TYPE_CHECKING
+from typing import Any
 
 import numpy as np
 import pandas as pd
+from oemof.network import Node
 from oemof.network.network import Entity
 from pyomo.core.base.piecewise import IndexedPiecewise
 from pyomo.core.base.var import Var
@@ -35,6 +39,10 @@ from oemof.solph.components._generic_storage import GenericStorage
 
 from ._plumbing import _FakeSequence
 from .helpers import flatten
+
+if TYPE_CHECKING:
+    from oemof.solph._energy_system import EnergySystem
+    from oemof.solph._models import Model
 
 PERIOD_INDEXES = (
     "invest",
@@ -46,7 +54,7 @@ PERIOD_INDEXES = (
 )
 
 
-def get_tuple(x):
+def get_tuple(x: tuple) -> tuple:
     """Get oemof tuple within iterable or create it
 
     Tuples from Pyomo are of type `(n, n, int)`, `(n, n)` and `(n, int)`.
@@ -63,7 +71,7 @@ def get_tuple(x):
         return x
 
 
-def get_timestep(x):
+def get_timestep(x: tuple) -> int:
     """Get the timestep from oemof tuples
 
     The timestep from tuples `(n, n, int)`, `(n, n)`, `(n, int)` and (n,)
@@ -76,7 +84,7 @@ def get_timestep(x):
         return x[-1]
 
 
-def remove_timestep(x):
+def remove_timestep(x: tuple) -> tuple:
     """Remove the timestep from oemof tuples
 
     The timestep is removed from tuples of type `(n, n, int)` and `(n, int)`.
@@ -87,7 +95,7 @@ def remove_timestep(x):
         return x[:-1]
 
 
-def create_dataframe(om):
+def create_dataframe(om: Model) -> pd.DataFrame:
     """Create a result DataFrame with all optimization data
 
     Results from Pyomo are written into one common pandas.DataFrame where
@@ -109,8 +117,9 @@ def create_dataframe(om):
                 # To make it compatible with Pyomo < 6.4.1
                 idx_set = getattr(bv, "_index")
 
+            name_parts = str(bv).split(".")
             for i in idx_set:
-                key = (str(bv).split(".")[0], str(bv).split(".")[-1], i)
+                key = (name_parts[0], name_parts[-1], i)
                 value = bv[i].value
                 var_dict[key] = value
 
@@ -140,7 +149,9 @@ def create_dataframe(om):
     return df
 
 
-def divide_scalars_sequences(df_dict, k):
+def divide_scalars_sequences(
+    df_dict: dict[tuple, pd.DataFrame], k: tuple
+) -> dict[str, pd.Series | pd.DataFrame]:
     """Split results into scalars and sequences results
 
     Parameters
@@ -164,7 +175,9 @@ def divide_scalars_sequences(df_dict, k):
         raise IndexError(error_message)
 
 
-def set_result_index(df_dict, k, result_index):
+def set_result_index(
+    df_dict: dict[tuple, pd.DataFrame], k: tuple, result_index: pd.Index
+) -> None:
     """Define index for results
 
     Parameters
@@ -192,7 +205,7 @@ def set_result_index(df_dict, k, result_index):
             ).with_traceback(sys.exc_info()[2])
 
 
-def set_sequences_index(df, result_index):
+def set_sequences_index(df: pd.DataFrame, result_index: pd.Index) -> None:
     try:
         df.index = result_index
     except ValueError:
@@ -203,7 +216,9 @@ def set_sequences_index(df, result_index):
             raise ValueError("Results extraction failed!")
 
 
-def results(model, remove_last_time_point=False):
+def results(
+    model: Model, remove_last_time_point: bool = False
+) -> dict[tuple[Node, Node | None], dict[str, pd.DataFrame | pd.Series]]:
     """Create a nested result dictionary from the result DataFrame
 
     The already rearranged results from Pyomo from the result DataFrame are
@@ -555,7 +570,7 @@ def _disaggregate_tsa_result(df_dict, tsa_parameters):
 
 def _disaggregate_segmentation(
     df: pd.DataFrame,
-    segments: Dict[Tuple[int, int], int],
+    segments: dict[tuple[int, int], int],
     current_period: int,
 ) -> pd.DataFrame:
     """Disaggregate segmentation
@@ -568,7 +583,7 @@ def _disaggregate_segmentation(
     ----------
     df : pd.Dataframe
         holding values for each segment
-    segments : Dict[Tuple[int, int], int]
+    segments : dict[tuple[int, int], int]
         Segmentation dict from TSAM, holding segmentation length for each
         timestep in each typical period
     current_period: int
@@ -741,7 +756,9 @@ def _disaggregate_tsa_timeindex(period_index, tsa_parameters):
     )
 
 
-def convert_keys_to_strings(result, keep_none_type=False):
+def convert_keys_to_strings(
+    result: dict, keep_none_type: bool = False
+) -> dict:
     """
     Convert the dictionary keys to strings.
 
@@ -766,9 +783,15 @@ def convert_keys_to_strings(result, keep_none_type=False):
     return converted
 
 
-def meta_results(om, undefined=False):
+def meta_results(om: Model, undefined: bool = False) -> dict[str, Any]:
     """
-    Fetch some metadata from the Solver. Feel free to add more keys.
+    Fetch some metadata from the Solver.
+
+    .. deprecated:: 0.6.6
+        ``meta_results`` will be removed in v0.7. Use the
+        :class:`~oemof.solph.Results` object returned by
+        :meth:`Model.solve` instead, e.g. ``results.solver`` (objective,
+        termination condition, gap, ...).
 
     Valid keys of the resulting dictionary are: 'objective', 'problem',
     'solver'.
@@ -783,33 +806,62 @@ def meta_results(om, undefined=False):
     -------
     dict
     """
-    meta_res = {"objective": om.objective()}
-
-    for k1 in ["Problem", "Solver"]:
-        k1 = k1.lower()
-        meta_res[k1] = {}
-        for k2, v2 in om.es.results[k1][0].items():
-            try:
-                if str(om.es.results[k1][0][k2]) == "<undefined>":
-                    if undefined:
-                        meta_res[k1][k2] = str(om.es.results[k1][0][k2])
-                else:
-                    meta_res[k1][k2] = om.es.results[k1][0][k2]
-            except TypeError:
-                if undefined:
-                    msg = "Cannot fetch meta results of type {0}"
-                    meta_res[k1][k2] = msg.format(
-                        type(om.es.results[k1][0][k2])
-                    )
-    meta_res["problem"]["MIPGap"] = abs(
-        meta_res["problem"]["Upper bound"] - meta_res["problem"]["Lower bound"]
-    ) / (
-        abs(
-            meta_res["problem"]["Upper bound"]
-            + meta_res["problem"]["Lower bound"]
-        )
-        / 2
+    warnings.warn(
+        "processing.meta_results() is deprecated and will be removed in"
+        " v0.7. Use the Results object returned by Model.solve() instead,"
+        " e.g. results.solver.",
+        FutureWarning,
+        stacklevel=2,
     )
+    meta_res = {"objective": om.objective()}
+    solver_return = om.solver_return
+
+    if not hasattr(solver_return, "Problem"):
+        # appsi solvers (e.g. HiGHS) do not return the classic Pyomo
+        # "Problem"/"Solver" containers (#1343).
+        bfo = getattr(solver_return, "best_feasible_objective", None)
+        bob = getattr(solver_return, "best_objective_bound", None)
+        tc = getattr(solver_return, "termination_condition", None)
+        meta_res["problem"] = {
+            "Upper bound": bfo,
+            "Lower bound": bob,
+        }
+        meta_res["solver"] = {
+            "Termination condition": getattr(tc, "name", tc),
+            "Wallclock time": getattr(solver_return, "wallclock_time", None),
+        }
+    else:
+        for k1 in ["Problem", "Solver"]:
+            k1 = k1.lower()
+            # item access returns plain values, attribute access and
+            # items() would return pyomo ScalarData containers.
+            container = solver_return[k1][0]
+            meta_res[k1] = {}
+            for k2 in container.keys():
+                v2 = container[k2]
+                try:
+                    if str(v2) == "<undefined>":
+                        if undefined:
+                            meta_res[k1][k2] = str(v2)
+                    else:
+                        meta_res[k1][k2] = v2
+                except TypeError:
+                    if undefined:
+                        msg = "Cannot fetch meta results of type {0}"
+                        meta_res[k1][k2] = msg.format(type(v2))
+    try:
+        meta_res["problem"]["MIPGap"] = abs(
+            meta_res["problem"]["Upper bound"]
+            - meta_res["problem"]["Lower bound"]
+        ) / (
+            abs(
+                meta_res["problem"]["Upper bound"]
+                + meta_res["problem"]["Lower bound"]
+            )
+            / 2
+        )
+    except (TypeError, ZeroDivisionError):
+        meta_res["problem"]["MIPGap"] = None
     return meta_res
 
 
@@ -949,7 +1001,11 @@ def __separate_attrs(
     return data
 
 
-def parameter_as_dict(system, exclude_none=True, exclude_attrs=None):
+def parameter_as_dict(
+    system: EnergySystem | Model,
+    exclude_none: bool = True,
+    exclude_attrs: list[str] | None = None,
+) -> dict[tuple[Node, Node | None], dict[str, pd.Series | pd.DataFrame]]:
     """
     Create a result dictionary containing node parameters.
 

@@ -19,15 +19,18 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Hashable
+
+from oemof.network import Node
 from pyomo.core.base.block import ScalarBlock
 from pyomo.environ import BuildAction
 from pyomo.environ import Constraint
 from pyomo.environ import Set
 
-from oemof.solph._plumbing import Apply
 from oemof.solph._plumbing import SequenceDict
 from oemof.solph._plumbing import sequence
 from oemof.solph.components import Converter
+from oemof.solph.flows import Flow
 
 
 def _conversion_points_are_equal(point_1, point_2):
@@ -93,19 +96,16 @@ class VariableSplitConverter(Converter):
     ...    conversion_factors_secondary_state={bel: 0.48, bth: 0.10})
     """  # noqa: E501
 
-    conversion_factors_secondary_state = Apply(SequenceDict)
-    conversion_factors = Apply(SequenceDict)
-
     def __init__(
         self,
-        label=None,
-        inputs=None,
-        outputs=None,
-        parent_node=None,
-        conversion_factors=None,
-        conversion_factors_secondary_state=None,
-        custom_properties=None,
-        allow_equal_states=False,
+        label: Hashable = None,
+        inputs: dict[Node, Flow] | None = None,
+        outputs: dict[Node, Flow] | None = None,
+        parent_node: Node | None = None,
+        conversion_factors: dict[Node, float] | None = None,
+        conversion_factors_secondary_state: dict[Node, float] | None = None,
+        custom_properties: dict | None = None,
+        allow_equal_states: bool = False,
     ):
         super().__init__(
             label=label,
@@ -152,6 +152,22 @@ class VariableSplitConverter(Converter):
 
     def required_blocks(self):
         return [VariableSplitConverterBlock]
+
+    @property
+    def conversion_factors(self):
+        return self._conversion_factors
+
+    @conversion_factors.setter
+    def conversion_factors(self, value):
+        self._conversion_factors = SequenceDict(value)
+
+    @property
+    def conversion_factors_secondary_state(self):
+        return self._conversion_factors_secondary_state
+
+    @conversion_factors_secondary_state.setter
+    def conversion_factors_secondary_state(self, value):
+        self._conversion_factors_secondary_state = SequenceDict(value)
 
 
 class VariableSplitConverterBlock(ScalarBlock):
@@ -243,8 +259,8 @@ class VariableSplitConverterBlock(ScalarBlock):
         group : list
             List of
             :class:`oemof.solph.components.experimental._variable_split_converter.VariableSplitConverter`
-            (trsf) objects for which the linear relation of inputs
-            and outputs is created e.g. group = [trsf1, trsf2, trsf3, ...].
+            objects for which the linear relation of inputs
+            and outputs is created e.g. group = [conv1, conv2, conv3, ...].
             Note that the relation is created for all existing relations
             of the inputs and all outputs of the converter-like object.
             The components inside the list need to hold all needed attributes.

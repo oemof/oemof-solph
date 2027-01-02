@@ -16,11 +16,12 @@ SPDX-License-Identifier: MIT
 
 """
 
+from collections.abc import Iterable
+from typing import Any
 from warnings import warn
 
 from oemof.tools import debugging
 
-from oemof.solph._plumbing import Apply
 from oemof.solph._plumbing import sequence
 
 
@@ -31,30 +32,30 @@ class Investment:
     Parameters
     ----------
     maximum : float, :math:`P_{invest,max}(p)` or :math:`E_{invest,max}(p)`
-        Maximum of the additional invested capacity;
+        Maximum of the additional invested capacity (default: `+inf`);
         defined per period p for a multi-period model.
     minimum : float, :math:`P_{invest,min}(p)` or :math:`E_{invest,min}(p)`
-        Minimum of the additional invested capacity. If `nonconvex` is `True`,
-        `minimum` defines the threshold for the invested capacity;
-        defined per period p for a multi-period model.
+        Minimum of the additional invested capacity (default: 0). If
+        `nonconvex` is `True`, `minimum` defines the threshold for the
+        invested capacity; defined per period p for a multi-period model.
     ep_costs : float, :math:`c_{invest,var}`
         Equivalent periodical costs or investment expenses for the investment
         per flow or storage capacity, i.e. annuities for investments already
-        calculated.
+        calculated (default: 0).
     existing : float, :math:`P_{exist}` or :math:`E_{exist}`
-        Existing / installed capacity. The invested capacity is added on top
-        of this value. Hence, existing capacities come at no additional costs.
-        Not applicable if `nonconvex` is set to `True`.
+        Existing / installed capacity (default: 0). The invested capacity is
+        added on top of this value. Hence, existing capacities come at no
+        additional costs. Not applicable if `nonconvex` is set to `True`.
     nonconvex : bool
         If `True`, a binary variable for the status of the investment is
-        created. This enables additional fix investment costs (*offset*)
-        independent of the invested flow capacity. Therefore, use the `offset`
-        parameter.
+        created (default: `False`). This enables additional fix investment
+        costs (*offset*) independent of the invested flow capacity. Therefore,
+        use the `offset` parameter.
     offset : float, :math:`c_{invest,fix}`
-        Additional fixed investment costs. Only applicable if `nonconvex` is
-        set to `True`.
-    lifetime : int, :math:`l` (experimental)
-        Lifetime of newly invested capacity (given capacity periods)
+        Additional fixed investment costs (default: 0). Only applicable if
+        `nonconvex` is set to `True`.
+    lifetime : int, :math:`l` (experimental, optional)
+        Lifetime of newly invested capacity (given capacity periods).
 
 
     For the variables, constraints and parts of the objective function, which
@@ -67,24 +68,17 @@ class Investment:
 
     """  # noqa: E501
 
-    ep_costs = Apply(sequence)
-    existing = Apply(sequence)
-    maximum = Apply(sequence)
-    minimum = Apply(sequence)
-    offset = Apply(sequence)
-    lifetime = Apply(sequence)
-
     def __init__(
         self,
-        maximum=float("+inf"),
-        minimum=0,
-        ep_costs=0,
-        existing=0,
-        nonconvex=False,
-        offset=0,
-        lifetime=None,
+        maximum: float | Iterable[float] = float("+inf"),
+        minimum: float | Iterable[float] = 0,
+        ep_costs: float | Iterable[float] = 0,
+        existing: float | Iterable[float] = 0,
+        nonconvex: bool = False,
+        offset: float | Iterable[float] = 0,
+        lifetime: int | Iterable[int] | None = None,
         custom_attributes=None,  # To be removed for versions >= v0.7
-        custom_properties=None,
+        custom_properties: dict[str, Any] | None = None,
     ):
         # --- BEGIN: The following code can be removed for versions >= v0.7 ---
         if custom_attributes is not None:
@@ -118,6 +112,54 @@ class Investment:
         self._check_invest_attributes_offset()
         self._check_invest_attributes_nonconvex()
         self._check_nonconvex()
+
+    @property
+    def ep_costs(self):
+        return self._ep_costs
+
+    @ep_costs.setter
+    def ep_costs(self, value):
+        self._ep_costs = sequence(value)
+
+    @property
+    def existing(self):
+        return self._existing
+
+    @existing.setter
+    def existing(self, value):
+        self._existing = sequence(value)
+
+    @property
+    def maximum(self):
+        return self._maximum
+
+    @maximum.setter
+    def maximum(self, value):
+        self._maximum = sequence(value)
+
+    @property
+    def minimum(self):
+        return self._minimum
+
+    @minimum.setter
+    def minimum(self, value):
+        self._minimum = sequence(value)
+
+    @property
+    def offset(self):
+        return self._offset
+
+    @offset.setter
+    def offset(self, value):
+        self._offset = sequence(value)
+
+    @property
+    def lifetime(self):
+        return self._lifetime
+
+    @lifetime.setter
+    def lifetime(self, value):
+        self._lifetime = sequence(value)
 
     def relevant_periods(
         self,
@@ -190,22 +232,23 @@ class NonConvex:
 
     Parameters
     ----------
-    startup_costs : numeric (iterable or scalar)
+    startup_costs : numeric (iterable, scalar or None)
         Costs associated with a start of the flow (representing a unit).
-    shutdown_costs : numeric (iterable or scalar)
+    shutdown_costs : numeric (iterable, scalar or None)
         Costs associated with the shutdown of the flow (representing a unit).
-    activity_costs : numeric (iterable or scalar)
+    activity_costs : numeric (iterable, scalar or None)
         Costs associated with the active operation of the flow, independently
         from the actual output.
-    inactivity_costs : numeric (iterable or scalar)
+    inactivity_costs : numeric (iterable, scalar or None)
         Costs associated with not operating the flow.
     minimum_uptime : numeric or list of numeric (1 or positive integer)
         Minimum number of time steps that a flow must be greater then its
-        minimum flow after startup. Be aware that minimum up and downtimes
-        can contradict each other and may lead to infeasible problems.
+        minimum flow after startup (default: 0). Be aware that minimum up and
+        downtimes can contradict each other and may lead to infeasible
+        problems.
     minimum_downtime : numeric or list of numeric (1 or positive integer)
         Minimum number of time steps a flow is forced to zero after
-        shutting down. Be aware that minimum up and downtimes can
+        shutting down (default: 0). Be aware that minimum up and downtimes can
         contradict each other and may to infeasible problems.
     maximum_startups : numeric (0 or positive integer)
         Maximum number of start-ups in the optimization timeframe.
@@ -213,45 +256,40 @@ class NonConvex:
         Maximum number of shutdowns in the optimization timeframe.
     initial_status : numeric (0 or 1)
         Integer value indicating the status of the flow in the first time step
-        (0 = off, 1 = on). For minimum up and downtimes, the initial status
-        is set for the respective values in the beginning e.g. if a
-        minimum uptime of four timesteps is defined and the initial status is
-        set to one, the initial status is fixed for the four first timesteps
-        of the optimization period. Otherwise if the initial status is set to
-        zero and the first timesteps are fixed for the number of minimum
-        downtime steps.
+        (0 = off, 1 = on; default: 0). For minimum up and downtimes, the
+        initial status is set for the respective values in the beginning e.g.
+        if a minimum uptime of four timesteps is defined and the initial
+        status is set to one, the initial status is fixed for the four first
+        timesteps of the optimization period. Otherwise if the initial status
+        is set to zero and the first timesteps are fixed for the number of
+        minimum downtime steps.
     negative_gradient_limit : numeric (iterable, scalar or None)
-        the normed *upper bound* on the positive difference
-        (`flow[t-1] < flow[t]`) of two consecutive flow values.
+        the normed *upper bound* on the decrease
+        (`flow[t-1] > flow[t]`) of two consecutive flow values while the
+        flow stays on. A shut-down is possible from the larger of this
+        limit and the minimum load.
     positive_gradient_limit : numeric (iterable, scalar or None)
-            the normed *upper bound* on the negative difference
-            (`flow[t-1] > flow[t]`) of two consecutive flow values.
+        the normed *upper bound* on the increase
+        (`flow[t-1] < flow[t]`) of two consecutive flow values while the
+        flow stays on. A start-up can reach the larger of this limit and
+        the minimum load.
     """
-
-    activity_costs = Apply(sequence)
-    inactivity_costs = Apply(sequence)
-    minimum_downtime = Apply(sequence)
-    minimum_uptime = Apply(sequence)
-    negative_gradient_limit = Apply(sequence)
-    positive_gradient_limit = Apply(sequence)
-    shutdown_costs = Apply(sequence)
-    startup_costs = Apply(sequence)
 
     def __init__(
         self,
-        initial_status=0,
-        minimum_uptime=0,
-        minimum_downtime=0,
-        maximum_startups=None,
-        maximum_shutdowns=None,
-        startup_costs=None,
-        shutdown_costs=None,
-        activity_costs=None,
-        inactivity_costs=None,
-        negative_gradient_limit=None,
-        positive_gradient_limit=None,
+        initial_status: int = 0,
+        minimum_uptime: float | list[float] = 0,
+        minimum_downtime: float | list[float] = 0,
+        maximum_startups: float | None = None,
+        maximum_shutdowns: float | None = None,
+        startup_costs: float | Iterable[float] | None = None,
+        shutdown_costs: float | Iterable[float] | None = None,
+        activity_costs: float | Iterable[float] | None = None,
+        inactivity_costs: float | Iterable[float] | None = None,
+        negative_gradient_limit: float | Iterable[float] | None = None,
+        positive_gradient_limit: float | Iterable[float] | None = None,
         custom_attributes=None,  # To be removed for versions >= v0.7
-        custom_properties=None,
+        custom_properties: dict[str, Any] | None = None,
     ):
         # --- BEGIN: The following code can be removed for versions >= v0.7 ---
         if custom_attributes is not None:
@@ -290,3 +328,67 @@ class NonConvex:
             self.first_flexible_timestep = self.minimum_downtime[0]
         else:
             self.first_flexible_timestep = self.minimum_uptime[0]
+
+    @property
+    def activity_costs(self):
+        return self._activity_costs
+
+    @activity_costs.setter
+    def activity_costs(self, value):
+        self._activity_costs = sequence(value)
+
+    @property
+    def inactivity_costs(self):
+        return self._inactivity_costs
+
+    @inactivity_costs.setter
+    def inactivity_costs(self, value):
+        self._inactivity_costs = sequence(value)
+
+    @property
+    def minimum_downtime(self):
+        return self._minimum_downtime
+
+    @minimum_downtime.setter
+    def minimum_downtime(self, value):
+        self._minimum_downtime = sequence(value)
+
+    @property
+    def minimum_uptime(self):
+        return self._minimum_uptime
+
+    @minimum_uptime.setter
+    def minimum_uptime(self, value):
+        self._minimum_uptime = sequence(value)
+
+    @property
+    def negative_gradient_limit(self):
+        return self._negative_gradient_limit
+
+    @negative_gradient_limit.setter
+    def negative_gradient_limit(self, value):
+        self._negative_gradient_limit = sequence(value)
+
+    @property
+    def positive_gradient_limit(self):
+        return self._positive_gradient_limit
+
+    @positive_gradient_limit.setter
+    def positive_gradient_limit(self, value):
+        self._positive_gradient_limit = sequence(value)
+
+    @property
+    def shutdown_costs(self):
+        return self._shutdown_costs
+
+    @shutdown_costs.setter
+    def shutdown_costs(self, value):
+        self._shutdown_costs = sequence(value)
+
+    @property
+    def startup_costs(self):
+        return self._startup_costs
+
+    @startup_costs.setter
+    def startup_costs(self, value):
+        self._startup_costs = sequence(value)

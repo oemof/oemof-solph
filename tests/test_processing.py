@@ -12,6 +12,7 @@ SPDX-License-Identifier: MIT
 """
 
 import pandas
+import pyomo.environ as po
 import pytest
 from pandas.testing import assert_frame_equal
 from pandas.testing import assert_series_equal
@@ -25,7 +26,24 @@ from oemof.solph.buses import Bus
 from oemof.solph.components import Converter
 from oemof.solph.components import GenericStorage
 from oemof.solph.components import Sink
+from oemof.solph.components import Source
 from oemof.solph.flows import Flow
+
+
+def test_nested_variable_names():
+    model = po.ConcreteModel()
+    model.outer = po.Block()
+    model.outer.inner = po.Block()
+    block = model.outer.inner
+    block.power = po.Var([("bus.a", 1), ("bus.a", 0)])
+    block.power["bus.a", 1] = 3
+    frame = processing.create_dataframe(model)
+    assert frame["pyomo_tuple"].tolist() == [("outer", "power", ("bus.a", 1))]
+
+    block.power["bus.a", 0] = 2
+    frame = processing.create_dataframe(model)
+    assert frame["value"].tolist() == [2, 3]
+    assert frame["variable_name"].tolist() == ["power", "power"]
 
 
 class TestParameterResult:
@@ -88,22 +106,31 @@ class TestParameterResult:
         )
         cls.es.add(dg, batt, demand)
         cls.model_duals = Model(cls.es)
-        cls.model_duals.receive_duals()
+        cls.model_duals._receive_duals()
         cls.model_duals.solve()
         cls.model_cbc = Model(cls.es)
         cls.model_cbc.solve(solver="cbc")
-        cls.model_glpk = Model(cls.es)
-        cls.model_glpk.solve(solver="glpk")
+        cls.model_cbc = Model(cls.es)
+        cls.model_cbc.solve(solver="cbc")
+
+    def test_energy_system_results(self):
+        with pytest.warns(
+            FutureWarning,
+            match="EnergySystem.results is deprecated",
+        ):
+            self.es.results == self.es._results
 
     def test_mipgap(self):
         """Test that one can access the MIPGap."""
-        meta_cbc = processing.meta_results(self.model_cbc)
+        with pytest.warns(FutureWarning, match="meta_results"):
+            meta_cbc = processing.meta_results(self.model_cbc)
         assert "MIPGap" in meta_cbc["problem"]
         assert meta_cbc["problem"]["MIPGap"] == 0
 
-        meta_glpk = processing.meta_results(self.model_glpk)
-        assert "MIPGap" in meta_glpk["problem"]
-        assert meta_glpk["problem"]["MIPGap"] == 0
+        with pytest.warns(FutureWarning, match="meta_results"):
+            meta_cbc = processing.meta_results(self.model_cbc)
+        assert "MIPGap" in meta_cbc["problem"]
+        assert meta_cbc["problem"]["MIPGap"] == 0
 
     def test_flows_with_none_exclusion(self):
         b_el2 = self.es.groups["b_el2"]
@@ -394,3 +421,30 @@ class TestParameterResult:
         results = processing.results(self.model_duals)
         view = views.node_weight_by_type(results, node_type=Flow)
         assert view is None
+
+
+def test_meta_results_warns_and_works_with_highs():
+    def _solved_meta_results_model(solver):
+        es = EnergySystem(
+            timeindex=pandas.date_range("2020-01-01", periods=3, freq="h"),
+            infer_last_interval=True,
+        )
+        bus = Bus(label="bus")
+        source = Source(label="source", outputs={bus: Flow(variable_costs=2)})
+        sink = Sink(
+            label="sink",
+            inputs={bus: Flow(fix=[1, 2, 3], nominal_capacity=1)},
+        )
+        es.add(bus, source, sink)
+        model = Model(es)
+        results = model.solve(solver=solver)
+        return model, results
+
+    model, results = _solved_meta_results_model("highs")
+    with pytest.warns(FutureWarning, match="meta_results"):
+        meta = processing.meta_results(model)
+    assert meta["objective"] == pytest.approx(12)
+    assert meta["objective"] == pytest.approx(results.solver["objective"])
+    assert set(meta) == {"objective", "problem", "solver"}
+    assert meta["problem"]["MIPGap"] == pytest.approx(0)
+    assert meta["solver"]["Termination condition"] == "optimal"

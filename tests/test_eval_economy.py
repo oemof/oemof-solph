@@ -2,10 +2,14 @@
 #
 # SPDX-License-Identifier: MIT
 
+import pandas as pd
+import pytest
+from oemof.tools.debugging import ExperimentalFeatureWarning
+
 from oemof import solph
 
 
-def results_opex():
+def test_results_opex():
 
     date_time_index = solph.create_time_index(2025, number=4)
 
@@ -47,17 +51,47 @@ def results_opex():
 
     energysystem_model = solph.Model(energysystem)
 
-    energysystem_model.solve(solver="cbc", solve_kwargs={"tee": True})
+    results = energysystem_model.solve(
+        solver="cbc", solve_kwargs={"tee": True}
+    )
 
-    results = solph.Results(energysystem_model)
+    assert results.get("variable_costs").iloc[:, 2].tolist() == pytest.approx(
+        [50, 210, 20, 90, 60]
+    )
 
-    assert results.get("variable_costs").iloc[:, 2].values == [
-        50,
-        210,
-        20,
-        90,
-        60,
+
+@pytest.mark.parametrize("variable_costs", [2, [1, 2, 3, 4]])
+def test_results_variable_costs_half_hourly(variable_costs):
+    flow_values = [1, 2, 3, 4]
+    energysystem = solph.EnergySystem(
+        timeindex=pd.date_range("2022-01-01", periods=5, freq="30min"),
+        infer_last_interval=False,
+    )
+    bus = solph.buses.Bus("bus")
+    source = solph.components.Source(
+        "source",
+        outputs={bus: solph.flows.Flow(variable_costs=variable_costs)},
+    )
+    demand = solph.components.Sink(
+        "demand",
+        inputs={bus: solph.flows.Flow(fix=flow_values, nominal_capacity=1)},
+    )
+    energysystem.add(bus, source, demand)
+
+    model = solph.Model(energysystem)
+    results = model.solve(solver="cbc")
+
+    with pytest.warns(ExperimentalFeatureWarning):
+        costs = results["variable_costs"]
+
+    # The length of a time step is 0.5 h.
+    expected = [
+        flow * 0.5 * cost
+        for flow, cost in zip(flow_values, solph.sequence(variable_costs, 4))
     ]
+    assert costs[(source, bus)].tolist() == pytest.approx(expected)
+    assert costs.index.equals(results["flow"].index)
+    assert costs.sum().sum() == pytest.approx(model.objective())
 
 
 def results_capex():
@@ -99,14 +133,14 @@ def results_capex():
 
     energysystem_model = solph.Model(energysystem)
 
-    energysystem_model.solve(solver="cbc", solve_kwargs={"tee": True})
-
-    results = solph.Results(energysystem_model)
+    results = energysystem_model.solve(
+        solver="cbc", solve_kwargs={"tee": True}
+    )
 
     assert results.get("investment_costs").iloc[0, 0] == 42 * 100
 
 
-def results_storage():
+def test_results_storage():
     date_time_index = solph.create_time_index(2025, number=4)
 
     # create the energysystem and assign the time index
@@ -139,9 +173,9 @@ def results_storage():
 
     energysystem_model = solph.Model(energysystem)
 
-    energysystem_model.solve(solver="cbc", solve_kwargs={"tee": True})
-
-    results = solph.Results(energysystem_model)
+    results = energysystem_model.solve(
+        solver="cbc", solve_kwargs={"tee": True}
+    )
 
     assert results.get("investment_costs").iloc[0, 0] == 100
     assert results.get("investment_costs").iloc[0, 1] == 2000
