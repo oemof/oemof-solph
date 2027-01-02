@@ -5,7 +5,6 @@
 import numpy as np
 import pandas as pd
 import pytest
-from pyomo import environ as po
 
 from oemof import solph
 
@@ -168,8 +167,7 @@ def _storage_level_objective(tsa_parameters, loss_rate):
         input_levels={cheap: 0.3},
         output_levels={bonus: 0.5},
     )
-    model.solve()
-    return po.value(model.objective)
+    return model.solve().solver["objective"]
 
 
 @pytest.mark.parametrize("loss_rate", [0, 0.1])
