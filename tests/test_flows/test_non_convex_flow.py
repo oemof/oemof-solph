@@ -278,7 +278,7 @@ def test_startup_costs_tsam_weighting(nominal_capacity):
                 nominal_capacity=nominal_capacity,
                 minimum=0.1,
                 nonconvex=solph.NonConvex(
-                    startup_costs=100, shutdown_costs=100
+                    startup_costs=100, shutdown_costs=10
                 ),
             )
         },
@@ -289,11 +289,8 @@ def test_startup_costs_tsam_weighting(nominal_capacity):
     )
     energy_system.add(bus, source, sink)
     model = solph.Model(energy_system)
-    model.solve(solver="highs")
+    results = model.solve(solver="highs")
 
-    if isinstance(nominal_capacity, solph.Investment):
-        block = model.InvestNonConvexFlowBlock
-    else:
-        block = model.NonConvexFlowBlock
-    assert block.shutdown_costs() == pytest.approx(300)
-    assert block.startup_costs() == pytest.approx(400)
+    assert results["startup"][(source, bus)].to_list() == [0, 1, 0, 1]
+    assert results["shutdown"][(source, bus)].to_list() == [0, 0, 1, 0]
+    assert results.solver.objective == pytest.approx((1 + 3) * 100 + 3 * 10)
