@@ -5,6 +5,7 @@
 import numpy as np
 import pandas as pd
 import pytest
+from oemof.tools.debugging import ExperimentalFeatureWarning
 
 from oemof import solph
 
@@ -112,3 +113,47 @@ def test_integral_limit():
     ) == pytest.approx(
         emission_limit
     )
+
+
+def test_integral_limit_tsam_weighting():
+    """The limit has to count each typical period once per occurrence."""
+    with pytest.warns(ExperimentalFeatureWarning, match="tsa_parameters"):
+        energysystem = solph.EnergySystem(
+            timeindex=pd.date_range("2022-01-01", periods=4, freq="h"),
+            tsa_parameters={
+                "timesteps_per_period": 2,
+                "order": [1, 1, 1, 0],
+            },
+            infer_last_interval=True,
+        )
+    bel = solph.buses.Bus(label="electricityBus")
+    dirty = solph.components.Source(
+        label="dirty",
+        outputs={
+            bel: solph.flows.Flow(
+                variable_costs=1,
+                custom_properties={"emission_factor": 1},
+            )
+        },
+    )
+    clean = solph.components.Source(
+        label="clean",
+        outputs={bel: solph.flows.Flow(variable_costs=10)},
+    )
+    demand = solph.components.Sink(
+        label="demand",
+        inputs={bel: solph.flows.Flow(fix=1, nominal_capacity=10)},
+    )
+    energysystem.add(bel, dirty, clean, demand)
+    model = solph.Model(energysystem)
+
+    # The full horizon has 8 hours with a demand of 10 each.
+    solph.constraints.emission_limit(model, limit=40)
+    model.solve()
+
+    weighted_emissions = sum(
+        model.flow[dirty, bel, t].value * model.tsam_weighting[t]
+        for t in model.TIMESTEPS
+    )
+    assert weighted_emissions == pytest.approx(40)
+    assert model.integral_limit_emission_factor() == pytest.approx(40)
