@@ -38,7 +38,7 @@
 | src/oemof/solph/flows/\_invest\_non\_convex\_flow\_block.py |      104 |        1 |       24 |        2 |     97.66% |140-\>exit, 308 |
 | src/oemof/solph/flows/\_investment\_flow\_block.py          |      114 |        9 |       46 |        3 |     90.00% |209-\>exit, 449-456, 467-475, 486-492, 593 |
 | src/oemof/solph/flows/\_non\_convex\_flow\_block.py         |       54 |        1 |       10 |        2 |     95.31% |93-\>92, 141 |
-| src/oemof/solph/flows/\_shared.py                           |      175 |        4 |       46 |        6 |     95.48% |366, 376, 464, 492, 623-\>622, 651-\>650 |
+| src/oemof/solph/flows/\_shared.py                           |      175 |        4 |       46 |        6 |     95.48% |366, 376, 464, 492, 624-\>623, 652-\>651 |
 | src/oemof/solph/flows/\_simple\_flow\_block.py              |       92 |        0 |       40 |        1 |     99.24% | 389-\>388 |
 | src/oemof/solph/helpers.py                                  |       21 |        1 |        8 |        2 |     89.66% |29, 38-\>40 |
 | src/oemof/solph/processing.py                               |      369 |       65 |      156 |       14 |     82.29% |67, 70-\>exit, 82, 113-\>110, 116-118, 169-175, 209-216, 282, 287, 314-324, 339, 346, 436-472, 514, 561, 687-701, 740-743, 845, 848-851, 863-864, 987 |
