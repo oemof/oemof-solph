@@ -8,17 +8,25 @@ SPDX-License-Identifier: MIT
 
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from oemof.network import Node
 from pyomo import environ as po
+
+if TYPE_CHECKING:
+    from oemof.solph._models import Model
 
 
 def shared_limit(
-    model,
-    quantity,
-    limit_name,
-    components,
-    weights,
-    lower_limit=0,
-    upper_limit=None,
+    model: Model | po.ConcreteModel,
+    quantity: po.Var,
+    limit_name: str,
+    components: list[Node],
+    weights: list[float],
+    lower_limit: float = 0,
+    upper_limit: float | None = None,
 ):
     r"""
     Adds a constraint to the given model that restricts
@@ -32,21 +40,24 @@ def shared_limit(
 
     Parameters
     ----------
-    model : oemof.solph.Model
+    model : oemof.solph.Model or pyomo.environ.ConcreteModel
         Model to which the constraint is added.
-    limit_name : string
+    limit_name : str
         Name of the constraint to create
-    quantity : pyomo.core.base.var.IndexedVar
+    quantity : pyomo.Var
         Shared Pyomo variable for all components of a type.
         (:math:`v_i(t)`)
-    components : list of components
-        list of components of the same type
+        If it is defined for time points (e.g. the storage content),
+        the limit is applied to all time points, including the last one.
+        Otherwise, it is applied to all time steps.
+    components : list of oemof.network.Nodes
+        List of Nodes from `oemof.solph.components` of the same type
     weights : list of numeric values
         has to have the same length as the list of components
         (:math:`w_i(t)`)
-    lower_limit : numeric
+    lower_limit : numeric, default=0
         the lower limit (:math:`l_\mathrm{low}`)
-    upper_limit : numeric
+    upper_limit : numeric (optional)
         the upper limit (:math:`l_\mathrm{up}`)
 
     Examples
@@ -90,16 +101,23 @@ def shared_limit(
     ... )
     """
 
-    setattr(model, limit_name, po.Var(model.TIMESTEPS))
+    # The last index of the quantity is the time. Storage contents are defined
+    # for time points, so there is one more value than there are time steps.
+    if tuple(quantity.index_set().subsets())[-1] is model.TIMEPOINTS:
+        time_set = model.TIMEPOINTS
+    else:
+        time_set = model.TIMESTEPS
 
-    for t in model.TIMESTEPS:
+    setattr(model, limit_name, po.Var(time_set))
+
+    for t in time_set:
         getattr(model, limit_name)[t].setlb(lower_limit)
         getattr(model, limit_name)[t].setub(upper_limit)
 
     weighted_sum_constraint = limit_name + "_constraint"
 
     def _weighted_sum_rule(m):
-        for ts in m.TIMESTEPS:
+        for ts in time_set:
             lhs = sum(quantity[c, ts] * w for c, w in zip(components, weights))
             rhs = getattr(model, limit_name)[ts]
             expr = lhs == rhs
@@ -108,7 +126,7 @@ def shared_limit(
     setattr(
         model,
         weighted_sum_constraint,
-        po.Constraint(model.TIMESTEPS, noruleinit=True),
+        po.Constraint(time_set, noruleinit=True),
     )
     setattr(
         model,
