@@ -22,6 +22,12 @@ from warnings import warn
 import pandas as pd
 from oemof.network import Node
 from oemof.tools import debugging
+from pyomo.contrib import appsi
+from pyomo.contrib.appsi.base import legacy_solver_status_map
+from pyomo.contrib.appsi.base import legacy_termination_condition_map
+from pyomo.opt.results import SolverResults
+from pyomo.opt.results import SolverStatus
+from pyomo.opt.results import TerminationCondition
 
 
 def check_node_object_for_missing_attribute(obj: Node, attribute: str):
@@ -122,3 +128,50 @@ def create_time_index(
             start, periods=number + 1, freq=f"{interval}H"
         )
     return time_index
+
+
+def legacy_solver_results_from_appsi(
+    solver_return: appsi.base.Results,
+) -> SolverResults:
+    """
+    Create a legacy SolverResults object from a APPSI solver return.
+
+    Parameters
+    ----------
+    solver_return : pyomo.contrib.appsi.base.Results
+        The return value from a APPSI solver classes `solve`.
+
+    Returns
+    -------
+    legacy_results : pyomo.opt.results.SolverResults
+        The SolverResults object containing the translated information.
+    """
+    # TODO: Write deprecation warning
+    # TODO: Write a test for the translation
+    legacy_results = SolverResults()
+
+    appsi_tc = solver_return.termination_condition
+
+    status = legacy_solver_status_map.get(appsi_tc, SolverStatus.unknown)
+    legacy_tc = legacy_termination_condition_map.get(
+        appsi_tc, TerminationCondition.unknown
+    )
+
+    legacy_results.Solver.Status = status
+    legacy_results.Solver.Termination_condition = legacy_tc
+    legacy_results.Solver.Termination_message = str(appsi_tc)
+    legacy_results.Solver.Message = getattr(solver_return, "Message", None)
+    legacy_results.Solver.Wallclock_time = getattr(
+        solver_return, "wallclock_time", None
+    )
+
+    legacy_results.Problem.add()  # replicate SolverFactory auto-adding Problem
+    bfo = solver_return.best_feasible_objective
+    bob = solver_return.best_objective_bound
+    # HINT: This assumes minimization problems (default in solph).
+    if bfo is not None:
+        legacy_results.Problem[0].Upper_bound = bfo
+    if bob is not None:
+        legacy_results.Problem[0].Lower_bound = bob
+
+    return legacy_results

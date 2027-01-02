@@ -19,14 +19,18 @@ import logging
 import warnings
 from dataclasses import dataclass
 from logging import getLogger
-from typing import ClassVar, Literal
+from typing import ClassVar
+from typing import Literal
 
 import pandas as pd
 from pyomo import environ as po
 from pyomo.contrib import appsi
-from pyomo.opt import SolverFactory, SolverStatus, TerminationCondition
+from pyomo.opt import SolverFactory
+from pyomo.opt import SolverStatus
+from pyomo.opt import TerminationCondition
 
-from oemof.solph import EnergySystem, processing
+from oemof.solph import EnergySystem
+from oemof.solph import processing
 from oemof.solph.buses._bus import BusBlock
 from oemof.solph.components._converter import ConverterBlock
 from oemof.solph.flows._invest_non_convex_flow_block import (
@@ -36,6 +40,7 @@ from oemof.solph.flows._investment_flow_block import InvestmentFlowBlock
 from oemof.solph.flows._non_convex_flow_block import NonConvexFlowBlock
 from oemof.solph.flows._simple_flow_block import SimpleFlowBlock
 
+from ._helpers import legacy_solver_results_from_appsi
 from ._results import Results
 
 
@@ -572,6 +577,7 @@ class Model(po.ConcreteModel):
                     f"'{KWARG_TO_CONFIG[k]}' instead."
                 )
                 warnings.warn(msg, DeprecationWarning)
+                setattr(opt.config, KWARG_TO_CONFIG[k], v)
             else:
                 setattr(opt.config, k, v)
 
@@ -644,6 +650,7 @@ class Model(po.ConcreteModel):
         wt = getattr(self.solver_return, "wallclock_time", None)
         bfo = getattr(self.solver_return, "best_feasible_objective", None)
         bob = getattr(self.solver_return, "best_objective_bound", None)
+        # Note: appsi sets bob to inf or -inf if solver doesn't return a value.
         if bfo not in (None, 0) and bob is not None:
             gap = abs(bfo - bob) / abs(bfo)
         else:
@@ -895,8 +902,11 @@ class Model(po.ConcreteModel):
                 solver_options=solver_options,
             )
 
+        # TODO: Move this into previous if/else
         if self.interface == "appsi":
-            self._solver_results = self.solver_return.__dict__
+            self._solver_results = legacy_solver_results_from_appsi(
+                self.solver_return
+            )
         else:
             self._solver_results = self.solver_return
 
