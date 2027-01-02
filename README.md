@@ -32,7 +32,7 @@
 | src/oemof/solph/constraints/integral\_limit.py              |       34 |        6 |       20 |        5 |     79.63% |150-156, 159, 177-\>183, 184, 226 |
 | src/oemof/solph/constraints/investment\_limit.py            |       28 |       15 |       14 |        0 |     40.48% |     42-64 |
 | src/oemof/solph/constraints/shared\_limit.py                |       21 |        0 |        6 |        0 |    100.00% |           |
-| src/oemof/solph/constraints/storage\_level.py               |       79 |       38 |       20 |        2 |     51.52% |124-189, 202, 273-339, 352 |
+| src/oemof/solph/constraints/storage\_level.py               |       79 |        0 |       20 |        0 |    100.00% |           |
 | src/oemof/solph/flows/\_\_init\_\_.py                       |        2 |        0 |        0 |        0 |    100.00% |           |
 | src/oemof/solph/flows/\_flow.py                             |      133 |        0 |       52 |        1 |     99.46% | 254-\>260 |
 | src/oemof/solph/flows/\_invest\_non\_convex\_flow\_block.py |      104 |        1 |       24 |        2 |     97.66% |140-\>exit, 308 |
@@ -43,7 +43,7 @@
 | src/oemof/solph/helpers.py                                  |       21 |        1 |        8 |        2 |     89.66% |29, 38-\>40 |
 | src/oemof/solph/processing.py                               |      369 |       65 |      156 |       14 |     82.29% |67, 70-\>exit, 82, 113-\>110, 116-118, 169-175, 209-216, 282, 287, 314-324, 339, 346, 436-472, 514, 561, 687-701, 740-743, 845, 848-851, 863-864, 987 |
 | src/oemof/solph/views.py                                    |      133 |        3 |       50 |        5 |     95.63% |74, 97, 102, 312-\>315, 358-\>360 |
-| **TOTAL**                                                   | **3465** |  **218** | **1164** |   **91** | **92.29%** |           |
+| **TOTAL**                                                   | **3465** |  **180** | **1164** |   **89** | **93.32%** |           |
 
 
 ## Setup coverage badge
