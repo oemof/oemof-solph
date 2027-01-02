@@ -92,6 +92,22 @@ class InvestNonConvexFlowBlock(ScalarBlock):
             ]
         )
 
+        self.FULL_LOAD_TIME_MAX_INVEST_NON_CONVEX_FLOWS = Set(
+            initialize=[
+                (g[0], g[1])
+                for g in group
+                if g[2].full_load_time_max is not None
+            ]
+        )
+
+        self.FULL_LOAD_TIME_MIN_INVEST_NON_CONVEX_FLOWS = Set(
+            initialize=[
+                (g[0], g[1])
+                for g in group
+                if g[2].full_load_time_min is not None
+            ]
+        )
+
         _shared.sets_for_non_convex_flows(self, group)
 
     def _create_variables(self):
@@ -182,6 +198,9 @@ class InvestNonConvexFlowBlock(ScalarBlock):
 
         self.min = _shared.minimum_flow_constraint(self)
         self.max = _shared.maximum_flow_constraint(self)
+
+        self.full_load_time_max = self._full_load_time_max_constraint()
+        self.full_load_time_min = self._full_load_time_min_constraint()
 
         self._linearised_investment_constraints()
 
@@ -388,3 +407,47 @@ class InvestNonConvexFlowBlock(ScalarBlock):
         self.maximum_rule_build = BuildAction(rule=_max_invest_rule)
 
         return self.maximum_investment
+
+    def _full_load_time_max_constraint(self):
+        r"""
+        .. math::
+            \sum_{t} P(t) \cdot \tau(t) \leq t_{full\_load, max}
+            \cdot \sum_{p} P_{invest}(p)
+        """
+        m = self.parent_block()
+
+        def _full_load_time_max_rule(_, i, o):
+            return sum(
+                m.flow[i, o, t] * m.timeincrement[t] * m.tsam_weighting[t]
+                for t in m.TIMESTEPS
+            ) <= (
+                m.flows[i, o].full_load_time_max
+                * sum(self.invest[i, o, p] for p in m.CAPACITY_PERIODS)
+            )
+
+        return Constraint(
+            self.FULL_LOAD_TIME_MAX_INVEST_NON_CONVEX_FLOWS,
+            rule=_full_load_time_max_rule,
+        )
+
+    def _full_load_time_min_constraint(self):
+        r"""
+        .. math::
+            \sum_{t} P(t) \cdot \tau(t) \geq t_{full\_load, min}
+            \cdot \sum_{p} P_{invest}(p)
+        """
+        m = self.parent_block()
+
+        def _full_load_time_min_rule(_, i, o):
+            return sum(
+                m.flow[i, o, t] * m.timeincrement[t] * m.tsam_weighting[t]
+                for t in m.TIMESTEPS
+            ) >= (
+                m.flows[i, o].full_load_time_min
+                * sum(self.invest[i, o, p] for p in m.CAPACITY_PERIODS)
+            )
+
+        return Constraint(
+            self.FULL_LOAD_TIME_MIN_INVEST_NON_CONVEX_FLOWS,
+            rule=_full_load_time_min_rule,
+        )
