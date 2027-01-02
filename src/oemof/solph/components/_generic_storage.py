@@ -28,7 +28,6 @@ from collections.abc import Hashable
 from collections.abc import Iterable
 from warnings import warn
 
-from oemof.network import Node
 from pyomo.core.base.block import ScalarBlock
 from pyomo.environ import Binary
 from pyomo.environ import BuildAction
@@ -39,6 +38,7 @@ from pyomo.environ import Set
 from pyomo.environ import Var
 
 from oemof.solph._helpers import check_node_object_for_missing_attribute
+from oemof.solph._node import Node
 from oemof.solph._options import Investment
 from oemof.solph._plumbing import sequence
 from oemof.solph._plumbing import valid_sequence
@@ -495,11 +495,11 @@ class GenericStorage(Node):
             raise NotImplementedError(msg)
         return attributes_not_none
 
-    def constraint_group(self):
+    def required_blocks(self):
         if self._invest_group is True:
-            return GenericInvestmentStorageBlock
+            return [GenericInvestmentStorageBlock]
         else:
-            return GenericStorageBlock
+            return [GenericStorageBlock]
 
 
 class GenericStorageBlock(ScalarBlock):
@@ -613,8 +613,6 @@ class GenericStorageBlock(ScalarBlock):
             \sum_{t \in \textrm{TIMEPOINTS} > 0} c_{storage}(t) \cdot E(t)
 
     """  # noqa: E501
-
-    CONSTRAINT_GROUP = True
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -1419,8 +1417,6 @@ class GenericInvestmentStorageBlock(ScalarBlock):
         :math:`\gamma(t)`, :math:`\delta(t)` and timeincrement :math:`\tau(t)`"
 
     """
-
-    CONSTRAINT_GROUP = True
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -22,12 +22,12 @@ SPDX-License-Identifier: MIT
 
 from collections.abc import Hashable
 
-from oemof.network import Node
 from pyomo.core import BuildAction
 from pyomo.core.base.block import ScalarBlock
 from pyomo.environ import Constraint
 from pyomo.environ import Set
 
+from oemof.solph._node import Node
 from oemof.solph._plumbing import SequenceDict
 from oemof.solph.buses._bus import Bus
 from oemof.solph.flows import Flow
@@ -227,6 +227,9 @@ class OffsetConverter(Node):
         for cf in missing_normed_offsets_keys:
             self.normed_offsets[cf] = 0
 
+    def required_blocks(self):
+        return [OffsetConverterBlock]
+
     @property
     def conversion_factors(self):
         return self._conversion_factors
@@ -242,9 +245,6 @@ class OffsetConverter(Node):
     @normed_offsets.setter
     def normed_offsets(self, value):
         self._normed_offsets = SequenceDict(value)
-
-    def constraint_group(self):
-        return OffsetConverterBlock
 
     def plot_partload(self, bus: Bus, tstep: int):
         """Create a matplotlib figure of the flow to nonconvex flow relation.
@@ -343,8 +343,6 @@ class OffsetConverterBlock(ScalarBlock):
     called `status_nominal[n, o, p, t]`.
 
     """  # noqa: E501
-
-    CONSTRAINT_GROUP = True
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -1,9 +1,7 @@
 # -*- coding: utf-8 -*-
 
 """
-solph version of oemof.network.Converter including
-sets, variables, constraints and parts of the objective function
-for ConverterBlock objects.
+A N-to-N graph component with fixed relations
 
 SPDX-FileCopyrightText: Uwe Krien <krien@uni-bremen.de>
 SPDX-FileCopyrightText: Simon Hilpert
@@ -23,12 +21,12 @@ SPDX-License-Identifier: MIT
 
 from collections.abc import Hashable
 
-from oemof.network import Node
 from pyomo.core import BuildAction
 from pyomo.core import Constraint
 from pyomo.core.base.block import ScalarBlock
 
 from oemof.solph._helpers import warn_if_missing_attribute
+from oemof.solph._node import Node
 from oemof.solph._plumbing import SequenceDict
 from oemof.solph.flows import Flow
 
@@ -134,6 +132,9 @@ class Converter(Node):
         for cf in missing_conversion_factor_keys:
             self.conversion_factors[cf] = 1
 
+    def required_blocks(self):
+        return [ConverterBlock]
+
     @property
     def conversion_factors(self):
         return self._conversion_factors
@@ -141,9 +142,6 @@ class Converter(Node):
     @conversion_factors.setter
     def conversion_factors(self, value):
         self._conversion_factors = SequenceDict(value)
-
-    def constraint_group(self):
-        return ConverterBlock
 
 
 class ConverterBlock(ScalarBlock):

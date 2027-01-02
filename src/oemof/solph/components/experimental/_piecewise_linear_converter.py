@@ -21,7 +21,6 @@ from collections.abc import Callable
 from collections.abc import Hashable
 from collections.abc import Iterable
 
-from oemof.network import Node
 from pyomo.core.base.block import ScalarBlock
 from pyomo.environ import BuildAction
 from pyomo.environ import Constraint
@@ -29,6 +28,7 @@ from pyomo.environ import Piecewise
 from pyomo.environ import Set
 from pyomo.environ import Var
 
+from oemof.solph._node import Node
 from oemof.solph.flows import Flow
 
 
@@ -111,8 +111,8 @@ PiecewiseLinearConverter'>
                 + "nominal value"
             )
 
-    def constraint_group(self):
-        return PiecewiseLinearConverterBlock
+    def required_blocks(self):
+        return [PiecewiseLinearConverterBlock]
 
 
 class PiecewiseLinearConverterBlock(ScalarBlock):
@@ -122,8 +122,6 @@ class PiecewiseLinearConverterBlock(ScalarBlock):
     **The following constraints are created:**
 
     """
-
-    CONSTRAINT_GROUP = True
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

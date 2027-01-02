@@ -150,6 +150,9 @@ class VariableSplitConverter(Converter):
             ):
                 raise ValueError("That is not okay.")
 
+    def required_blocks(self):
+        return [VariableSplitConverterBlock]
+
     @property
     def conversion_factors(self):
         return self._conversion_factors
@@ -165,9 +168,6 @@ class VariableSplitConverter(Converter):
     @conversion_factors_secondary_state.setter
     def conversion_factors_secondary_state(self, value):
         self._conversion_factors_secondary_state = SequenceDict(value)
-
-    def constraint_group(self):
-        return VariableSplitConverterBlock
 
 
 class VariableSplitConverterBlock(ScalarBlock):
@@ -246,8 +246,6 @@ class VariableSplitConverterBlock(ScalarBlock):
     =================== ======================================================== ==== =================================
 
     """  # noqa: E501
-
-    CONSTRAINT_GROUP = True
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

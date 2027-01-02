@@ -20,7 +20,6 @@ SPDX-License-Identifier: MIT
 from collections.abc import Hashable
 from warnings import warn
 
-from oemof.network import Node
 from oemof.tools import debugging
 from pyomo.core import Set
 from pyomo.core.base.block import ScalarBlock
@@ -28,6 +27,7 @@ from pyomo.environ import BuildAction
 from pyomo.environ import Constraint
 
 from oemof.solph._helpers import warn_if_missing_attribute
+from oemof.solph._node import Node
 from oemof.solph._plumbing import SequenceDict
 from oemof.solph.flows import Flow
 
@@ -129,6 +129,9 @@ class Link(Node):
         ):
             warn(msg, debugging.SuspiciousUsageWarning)
 
+    def required_blocks(self):
+        return [LinkBlock]
+
     @property
     def conversion_factors(self):
         return self._conversion_factors
@@ -136,9 +139,6 @@ class Link(Node):
     @conversion_factors.setter
     def conversion_factors(self, value):
         self._conversion_factors = SequenceDict(value)
-
-    def constraint_group(self):
-        return LinkBlock
 
 
 class LinkBlock(ScalarBlock):
@@ -157,8 +157,6 @@ class LinkBlock(ScalarBlock):
         &
 
     """
-
-    CONSTRAINT_GROUP = True
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
