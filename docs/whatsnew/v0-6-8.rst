@@ -33,6 +33,8 @@ Bug fixes
   length of the time step (#1377).
 * Accept time series with more than 256 time steps as conversion factors of
   the `VariableSplitConverter`.
+* The constraint ``shared_limit``
+  now also limits the storage content at the last time point.
 * The investment costs in the ``Results`` now contain the ``offset`` only if the
   investment is made, and they are given for every capacity period.
 * The output of the `PiecewiseLinearConverter` was bounded by the function
