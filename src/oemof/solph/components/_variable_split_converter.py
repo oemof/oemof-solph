@@ -21,6 +21,7 @@ SPDX-License-Identifier: MIT
 
 from collections.abc import Hashable
 
+import numpy as np
 from oemof.network import Node
 from pyomo.core.base.block import ScalarBlock
 from pyomo.environ import BuildAction
@@ -28,7 +29,6 @@ from pyomo.environ import Constraint
 from pyomo.environ import Set
 
 from oemof.solph._plumbing import SequenceDict
-from oemof.solph._plumbing import sequence
 from oemof.solph.components import Converter
 from oemof.solph.flows import Flow
 
@@ -122,33 +122,15 @@ class VariableSplitConverter(Converter):
 
         if set(conversion_factors_secondary_state) != set(conversion_factors):
             raise ValueError("Use the same buses for both states.")
-        try:
-            length = len(
-                conversion_factors_secondary_state[
-                    list(conversion_factors_secondary_state.keys())[0]
-                ]
+        # Compare per time step; a scalar is broadcast against a series.
+        if not allow_equal_states and any(
+            np.any(
+                np.asarray(conversion_factors[k])
+                == np.asarray(conversion_factors_secondary_state[k])
             )
-            if not allow_equal_states and any(
-                [
-                    any(
-                        sequence(conversion_factors[k], length)
-                        == sequence(
-                            conversion_factors_secondary_state[k], length
-                        )
-                    )
-                    for k in conversion_factors
-                ]
-            ):
-                raise ValueError("That is not okay.")
-        except TypeError:
-            if not allow_equal_states and any(
-                [
-                    conversion_factors[k]
-                    == conversion_factors_secondary_state[k]
-                    for k in conversion_factors
-                ]
-            ):
-                raise ValueError("That is not okay.")
+            for k in conversion_factors
+        ):
+            raise ValueError("That is not okay.")
 
     @property
     def conversion_factors(self):
