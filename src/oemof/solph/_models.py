@@ -16,6 +16,7 @@ SPDX-License-Identifier: MIT
 """
 
 import logging
+import math
 import warnings
 from dataclasses import dataclass
 from logging import getLogger
@@ -597,6 +598,11 @@ class Model(po.ConcreteModel):
         if optimal or self.solver_return.best_feasible_objective is not None:
             self.solver_return.solution_loader.load_vars()
 
+        is_mip = any(
+            v.is_integer() or v.is_binary()
+            for v in self.component_data_objects(po.Var, active=True)
+        )
+
         # appsi does not auto-populate self.dual and self.rc
         # TODO: Write test for dual handling for different solvers
         #       They all seem to react differently, especially if a non-optimal
@@ -650,7 +656,17 @@ class Model(po.ConcreteModel):
         wt = getattr(self.solver_return, "wallclock_time", None)
         bfo = getattr(self.solver_return, "best_feasible_objective", None)
         bob = getattr(self.solver_return, "best_objective_bound", None)
-        # Note: appsi sets bob to inf or -inf if solver doesn't return a value.
+        # appsi sets bob to inf or -inf if solver doesn't return a value.
+        if (
+            optimal
+            and not is_mip  # MIP report optimal if specified MIPGap is reached
+            and bfo is not None
+            and math.isfinite(bfo)
+            and bob is not None
+            and not math.isfinite(bob)
+        ):
+            bob = bfo  # replicates SolverFactory behavior
+            self.solver_return.best_objective_bound = bob
         if bfo not in (None, 0) and bob is not None:
             gap = abs(bfo - bob) / abs(bfo)
         else:
