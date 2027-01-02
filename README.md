@@ -24,7 +24,7 @@
 | src/oemof/solph/components/\_offset\_converter.py           |      129 |       28 |       34 |        3 |     80.98% |196, 214, 264-306, 365 |
 | src/oemof/solph/components/\_sink.py                        |       12 |        0 |        4 |        0 |    100.00% |           |
 | src/oemof/solph/components/\_source.py                      |       12 |        0 |        4 |        0 |    100.00% |           |
-| src/oemof/solph/components/\_variable\_split\_converter.py  |      108 |        0 |       38 |        0 |    100.00% |           |
+| src/oemof/solph/components/\_variable\_split\_converter.py  |      103 |        0 |       36 |        0 |    100.00% |           |
 | src/oemof/solph/constraints/\_\_init\_\_.py                 |       12 |        0 |        0 |        0 |    100.00% |           |
 | src/oemof/solph/constraints/equate\_flows.py                |       24 |        0 |       10 |        1 |     97.06% |   67-\>63 |
 | src/oemof/solph/constraints/equate\_variables.py            |        9 |        0 |        2 |        1 |     90.91% | 106-\>109 |
@@ -43,7 +43,7 @@
 | src/oemof/solph/helpers.py                                  |       21 |        1 |        8 |        2 |     89.66% |29, 38-\>40 |
 | src/oemof/solph/processing.py                               |      369 |       65 |      156 |       14 |     82.29% |67, 70-\>exit, 82, 113-\>110, 116-118, 169-175, 209-216, 282, 287, 314-324, 339, 346, 436-472, 514, 561, 687-701, 740-743, 845, 848-851, 863-864, 987 |
 | src/oemof/solph/views.py                                    |      133 |        3 |       50 |        5 |     95.63% |74, 97, 102, 312-\>315, 358-\>360 |
-| **TOTAL**                                                   | **3465** |  **180** | **1164** |   **89** | **93.32%** |           |
+| **TOTAL**                                                   | **3460** |  **180** | **1162** |   **89** | **93.31%** |           |
 
 
 ## Setup coverage badge
