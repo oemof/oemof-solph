@@ -806,49 +806,43 @@ def meta_results(om: Model, undefined: bool = False) -> dict[str, Any]:
     -------
     dict
     """
-    warnings.warn(
-        "processing.meta_results() is deprecated and will be removed in"
-        " v0.7. Use the Results object returned by Model.solve() instead,"
-        " e.g. results.solver.",
-        FutureWarning,
-        stacklevel=2,
-    )
+    if om.interface == "appsi":
+        # TODO: Write a test for this
+        raise RuntimeError(
+            "processing.meta_results() is not supported for"
+            " Model instances using the `appsi` interface. Either use"
+            " 'solverfactory' as interface or get the required information from"
+            " the Results object returned by Model.solve() instead."
+        )
+    else:
+        warnings.warn(
+            "processing.meta_results() is deprecated and will be removed in"
+            " v0.7. Use the Results object returned by Model.solve() instead,"
+            " e.g. results.solver.",
+            FutureWarning,
+            stacklevel=2,
+        )
     meta_res = {"objective": om.objective()}
     solver_return = om.solver_return
 
-    if not hasattr(solver_return, "Problem"):
-        # appsi solvers (e.g. HiGHS) do not return the classic Pyomo
-        # "Problem"/"Solver" containers (#1343).
-        bfo = getattr(solver_return, "best_feasible_objective", None)
-        bob = getattr(solver_return, "best_objective_bound", None)
-        tc = getattr(solver_return, "termination_condition", None)
-        meta_res["problem"] = {
-            "Upper bound": bfo,
-            "Lower bound": bob,
-        }
-        meta_res["solver"] = {
-            "Termination condition": getattr(tc, "name", tc),
-            "Wallclock time": getattr(solver_return, "wallclock_time", None),
-        }
-    else:
-        for k1 in ["Problem", "Solver"]:
-            k1 = k1.lower()
-            # item access returns plain values, attribute access and
-            # items() would return pyomo ScalarData containers.
-            container = solver_return[k1][0]
-            meta_res[k1] = {}
-            for k2 in container.keys():
-                v2 = container[k2]
-                try:
-                    if str(v2) == "<undefined>":
-                        if undefined:
-                            meta_res[k1][k2] = str(v2)
-                    else:
-                        meta_res[k1][k2] = v2
-                except TypeError:
+    for k1 in ["Problem", "Solver"]:
+        k1 = k1.lower()
+        # item access returns plain values, attribute access and
+        # items() would return pyomo ScalarData containers.
+        container = solver_return[k1][0]
+        meta_res[k1] = {}
+        for k2 in container.keys():
+            v2 = container[k2]
+            try:
+                if str(v2) == "<undefined>":
                     if undefined:
-                        msg = "Cannot fetch meta results of type {0}"
-                        meta_res[k1][k2] = msg.format(type(v2))
+                        meta_res[k1][k2] = str(v2)
+                else:
+                    meta_res[k1][k2] = v2
+            except TypeError:
+                if undefined:
+                    msg = "Cannot fetch meta results of type {0}"
+                    meta_res[k1][k2] = msg.format(type(v2))
     try:
         meta_res["problem"]["MIPGap"] = abs(
             meta_res["problem"]["Upper bound"]
